@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../services/account_service.dart';
@@ -53,6 +54,15 @@ class _LoginScreenState extends State<LoginScreen> {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  // for testing the app without making an account. Nobody is logged in,
+  // so the data is saved outside the account folders.
+  void _onSkipLoginPressed() {
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (context) => const HomeScreen()),
+    );
   }
 
   void _goToSignUp() {
@@ -154,6 +164,13 @@ class _LoginScreenState extends State<LoginScreen> {
                   onPressed: _goToSignUp,
                   child: const Text("Don't have an account? Sign up"),
                 ),
+                // only in debug builds, so it is not in the APK we hand in
+                if (kDebugMode)
+                  TextButton(
+                    style: TextButton.styleFrom(foregroundColor: Colors.grey),
+                    onPressed: _onSkipLoginPressed,
+                    child: const Text('Skip login'),
+                  ),
               ],
             ),
           ),

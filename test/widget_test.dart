@@ -53,7 +53,6 @@ void main() {
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
     expect(find.text('Welcome back'), findsOneWidget);
-    expect(find.text('Skip login'), findsNothing);
 
     // empty fields should not log in
     await tapAndWait(tester, find.widgetWithText(FilledButton, 'Log in').last);
@@ -121,6 +120,19 @@ void main() {
 
     await tester.enterText(fields.at(1), 'secret1');
     await tapAndWait(tester, loginButton);
+    expect(find.byType(NavigationBar), findsOneWidget);
+  });
+
+  testWidgets('skip login goes straight to the tabs', (tester) async {
+    phoneSize(tester);
+    await tester.pumpWidget(const ChronoApp());
+    await tester.tap(find.text('Skip'));
+    await tester.pumpAndSettle();
+
+    final skipButton = find.text('Skip login');
+    await tester.ensureVisible(skipButton);
+    await tester.tap(skipButton);
+    await tester.pumpAndSettle();
     expect(find.byType(NavigationBar), findsOneWidget);
   });
 

@@ -15,8 +15,20 @@ import '../models/task.dart';
 // only set by the tests, so they can use a temp folder
 Directory? storageFolder;
 
-Future<Directory> _getFolder() async {
+// The id of the account that is logged in. Its data goes in its own folder,
+// so two accounts on the same phone don't see each other's tasks.
+String? userFolderName;
+
+// Where the accounts are kept, the same for every user
+Future<Directory> getBaseFolder() async {
   return storageFolder ?? await getApplicationDocumentsDirectory();
+}
+
+Future<Directory> _getFolder() async {
+  final base = await getBaseFolder();
+  if (userFolderName == null) return base;
+  return Directory('${base.path}/users/$userFolderName')
+      .create(recursive: true);
 }
 
 // Reads the saved tasks and events into myTasks and myEvents.

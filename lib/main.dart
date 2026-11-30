@@ -1,17 +1,22 @@
 import 'package:flutter/material.dart';
 
+import 'screens/home_screen.dart';
 import 'screens/onboarding_screen.dart';
-import 'services/storage_service.dart';
+import 'services/account_service.dart';
 
 Future<void> main() async {
   // needed before reading files when the app starts
   WidgetsFlutterBinding.ensureInitialized();
-  await loadData();
-  runApp(const ChronoApp());
+  // also loads the tasks, events and settings of that account
+  final user = await restoreSession();
+  runApp(ChronoApp(loggedIn: user != null));
 }
 
 class ChronoApp extends StatelessWidget {
-  const ChronoApp({super.key});
+  // still logged in from last time, then the login is skipped
+  final bool loggedIn;
+
+  const ChronoApp({super.key, this.loggedIn = false});
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +32,7 @@ class ChronoApp extends StatelessWidget {
           surfaceTintColor: Colors.white,
         ),
       ),
-      home: const OnboardingScreen(),
+      home: loggedIn ? const HomeScreen() : const OnboardingScreen(),
     );
   }
 }

@@ -74,7 +74,7 @@ Map<String, String> _assistantTurn(
 // It is gone when the app is closed.
 final List<_Message> _messages = [];
 
-@visibleForTesting
+// also used on log out, so the next account doesn't see this chat
 void clearChat() => _messages.clear();
 
 class _ChatScreenState extends State<ChatScreen> {

@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 
 import '../models/app_settings.dart';
+import '../services/account_service.dart';
 import '../utils/dates.dart';
+import 'chat_screen.dart';
 import 'import_export_screen.dart';
 import 'labels_screen.dart';
 import 'login_screen.dart';
 import 'settings_screen.dart';
 
 // Layout follows wireframe 1l. The name and working hours come from the
-// settings, the other values are placeholders for now.
+// settings and the email from the account, the stats are placeholders for now.
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
@@ -95,20 +97,44 @@ class ProfileScreen extends StatelessWidget {
                   ),
                   alignment: Alignment.centerLeft,
                 ),
-                onPressed: () {
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const LoginScreen(),
-                    ),
-                  );
-                },
+                onPressed: () => _logOut(context),
                 child: const Text('Log out', style: TextStyle(fontSize: 16)),
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Future<void> _logOut(BuildContext context) async {
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Log out?'),
+        content: const Text(
+            'Your tasks and settings stay saved for when you log in again.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Log out'),
+          ),
+        ],
+      ),
+    );
+    if (sure != true) return;
+
+    await logOut();
+    clearChat();
+    if (!context.mounted) return;
+    // the root navigator, so the tabs and anything on top of them are gone
+    Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (context) => const LoginScreen()),
+      (route) => false,
     );
   }
 
@@ -137,6 +163,8 @@ class ProfileScreen extends StatelessWidget {
                     settings.name.isEmpty
                         ? 'Add your name in Settings'
                         : settings.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w600,
@@ -144,9 +172,11 @@ class ProfileScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
-                  'jane.doe@example.com',
-                  style: TextStyle(color: Colors.grey),
+                Text(
+                  currentUser.value?.email ?? '',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Colors.grey),
                 ),
               ],
             ),

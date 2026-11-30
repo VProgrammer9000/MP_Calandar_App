@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../services/account_service.dart';
+import '../utils/validators.dart';
+import '../widgets/auth_header.dart';
 import 'home_screen.dart';
+import 'signup_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -14,6 +18,8 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _isPasswordVisible = false;
+  bool _loading = false;
+  String? _errorMessage;
 
   @override
   void dispose() {
@@ -22,26 +28,37 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _onLoginPressed() {
-    if (!_formKey.currentState!.validate()) {
-      return;
+  Future<void> _onLoginPressed() async {
+    setState(() => _errorMessage = null);
+    if (!_formKey.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
+
+    setState(() => _loading = true);
+    try {
+      await logIn(
+        email: _emailController.text,
+        password: _passwordController.text,
+      );
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const HomeScreen()),
+      );
+    } on AccountException catch (e) {
+      if (mounted) setState(() => _errorMessage = e.message);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _errorMessage = 'Something went wrong. Try again.');
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
-    // TODO: check the email and password for real (supabase?)
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (context) => const HomeScreen()),
-    );
   }
 
-  void _onGoogleLoginPressed() {}
-
-  void _onForgotPasswordPressed() {}
-
-  // TODO: remove this when login works, only so we can test the app
-  void _onSkipLoginPressed() {
+  void _goToSignUp() {
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(builder: (context) => const HomeScreen()),
+      MaterialPageRoute(builder: (context) => const SignupScreen()),
     );
   }
 
@@ -56,29 +73,7 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: Image.asset(
-                        'assets/chrono_logo.jpeg',
-                        width: 36,
-                        height: 36,
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    const Text(
-                      'chrono.ai',
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                const Divider(),
+                AuthHeader(isSignUp: false, onSwitch: _goToSignUp),
                 const SizedBox(height: 32),
                 Text(
                   'Welcome back',
@@ -93,51 +88,26 @@ class _LoginScreenState extends State<LoginScreen> {
                         color: Colors.grey.shade600,
                       ),
                 ),
-                const SizedBox(height: 24),
-                Row(
-                  children: [
-                    Expanded(
-                      child: FilledButton(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: Colors.black,
-                          foregroundColor: Colors.white,
-                        ),
-                        onPressed: () {},
-                        child: const Text('Log in'),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: OutlinedButton(
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.black,
-                          side: const BorderSide(color: Colors.black),
-                        ),
-                        onPressed: () {},
-                        child: const Text('Sign up'),
-                      ),
-                    ),
-                  ],
-                ),
                 const SizedBox(height: 28),
                 TextFormField(
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(labelText: 'email'),
-                  validator: (value) {
-                    final email = value?.trim() ?? '';
-                    if (email.isEmpty || !email.contains('@')) {
-                      return 'Enter a valid email address';
-                    }
-                    return null;
-                  },
+                  autofillHints: const [AutofillHints.email],
+                  maxLength: maxEmailLength,
+                  decoration: const InputDecoration(
+                    labelText: 'email',
+                    counterText: '',
+                  ),
+                  validator: checkEmail,
                 ),
                 const SizedBox(height: 20),
                 TextFormField(
                   controller: _passwordController,
                   obscureText: !_isPasswordVisible,
+                  maxLength: maxPasswordLength,
                   decoration: InputDecoration(
                     labelText: 'password',
+                    counterText: '',
                     suffixIcon: IconButton(
                       onPressed: () {
                         setState(() {
@@ -151,13 +121,14 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                   ),
-                  validator: (value) {
-                    if ((value ?? '').isEmpty) {
-                      return 'Enter your password';
-                    }
-                    return null;
-                  },
+                  validator: (value) =>
+                      (value ?? '').isEmpty ? 'Enter your password' : null,
+                  onFieldSubmitted: (_) => _onLoginPressed(),
                 ),
+                if (_errorMessage != null) ...[
+                  const SizedBox(height: 20),
+                  AuthError(message: _errorMessage!),
+                ],
                 const SizedBox(height: 28),
                 FilledButton(
                   style: FilledButton.styleFrom(
@@ -165,29 +136,23 @@ class _LoginScreenState extends State<LoginScreen> {
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
-                  onPressed: _onLoginPressed,
-                  child: const Text('Log in'),
-                ),
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.black,
-                    side: const BorderSide(color: Colors.black),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                  ),
-                  onPressed: _onGoogleLoginPressed,
-                  icon: const Icon(Icons.g_mobiledata),
-                  label: const Text('Continue with Google'),
+                  onPressed: _loading ? null : _onLoginPressed,
+                  child: _loading
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text('Log in'),
                 ),
                 const SizedBox(height: 8),
                 TextButton(
-                  onPressed: _onForgotPasswordPressed,
-                  child: const Text('Forgot password?'),
-                ),
-                TextButton(
                   style: TextButton.styleFrom(foregroundColor: Colors.grey),
-                  onPressed: _onSkipLoginPressed,
-                  child: const Text('Skip login'),
+                  onPressed: _goToSignUp,
+                  child: const Text("Don't have an account? Sign up"),
                 ),
               ],
             ),

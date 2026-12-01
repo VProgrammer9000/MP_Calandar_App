@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../models/task.dart';
 import '../models/task_draft.dart';
 import '../models/task_label.dart';
 import '../utils/dates.dart';
@@ -13,9 +14,12 @@ const _splitOptions = <Duration?>[
   Duration(hours: 3),
 ];
 
-// 1h: add a task by filling in every field yourself
+// 1h: add a task by filling in every field yourself.
+// With a task it is filled in with that task, for editing it.
 class AddTaskForm extends StatefulWidget {
-  const AddTaskForm({super.key});
+  final Task? task;
+
+  const AddTaskForm({super.key, this.task});
 
   @override
   State<AddTaskForm> createState() => _AddTaskFormState();
@@ -38,6 +42,31 @@ class _AddTaskFormState extends State<AddTaskForm> {
   Priority _priority = Priority.normal;
 
   @override
+  void initState() {
+    super.initState();
+    final task = widget.task;
+    if (task == null) return;
+    _titleController.text = task.title;
+    _descriptionController.text = task.description;
+    _locationController.text = task.location ?? '';
+    // 90 minutes -> "1.5", 120 -> "2"
+    _lengthController.text =
+        '${task.minutes / 60}'.replaceAll(RegExp(r'\.0$'), '');
+    _earliestStart = task.earliestStart;
+    _deadline = task.deadline;
+    if (_earliestStart != null) {
+      _startController.text = formatShortDate(_earliestStart!);
+    }
+    if (_deadline != null) {
+      _deadlineController.text = formatShortDate(_deadline!);
+    }
+    _splitInto = task.splitInto;
+    _label = task.label;
+    _fixed = task.fixed;
+    _priority = task.priority;
+  }
+
+  @override
   void dispose() {
     _titleController.dispose();
     _descriptionController.dispose();
@@ -52,7 +81,9 @@ class _AddTaskFormState extends State<AddTaskForm> {
     final today = dateOnly(DateTime.now());
     final picked = await showDatePicker(
       context: context,
-      initialDate: _earliestStart ?? today,
+      initialDate: _earliestStart != null && _earliestStart!.isAfter(today)
+          ? _earliestStart!
+          : today,
       firstDate: today,
       lastDate: addDays(today, 365 * 2),
     );
@@ -335,7 +366,7 @@ class _AddTaskFormState extends State<AddTaskForm> {
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
               ),
               onPressed: _schedule,
-              child: const Text('Add task'),
+              child: Text(widget.task == null ? 'Add task' : 'Save changes'),
             ),
             const SizedBox(height: 10),
             OutlinedButton(

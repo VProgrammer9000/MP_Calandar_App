@@ -1,5 +1,14 @@
-import 'package:flutter/material.dart';
+import 'dart:convert';
+import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../data/sample_data.dart';
+import '../services/ics_service.dart';
+import '../services/storage_service.dart';
 import '../theme/app_theme.dart';
 
 // Layout follows wireframe 1n. All calendars are placeholders for now.
@@ -101,9 +110,7 @@ class ImportExportScreen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
               child: OutlinedButton(
                 style: _buttonStyle(),
-                onPressed: () {
-                  // TODO: pick a file and import it
-                },
+                onPressed: () => _importIcs(context),
                 child:
                     const Text('Choose a file', style: TextStyle(fontSize: 16)),
               ),
@@ -113,11 +120,11 @@ class ImportExportScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Row(
                 children: [
-                  _buildExportButton('.ics'),
+                  _buildExportButton('.ics', context),
                   const SizedBox(width: 8),
-                  _buildExportButton('.csv'),
+                  _buildExportButton('.csv', context),
                   const SizedBox(width: 8),
-                  _buildExportButton('json'),
+                  _buildExportButton('json', context),
                 ],
               ),
             ),
@@ -182,7 +189,68 @@ class ImportExportScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildExportButton(String format) {
+  Future<void> _importIcs(BuildContext context) async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['ics'],
+      );
+      if (!context.mounted) return;
+      if (result == null || result.files.isEmpty) {
+        _showMessage(context, 'No file selected.');
+        return;
+      }
+
+      final file = result.files.single;
+      final content = file.bytes != null
+          ? utf8.decode(file.bytes!)
+          : file.path != null
+              ? await File(file.path!).readAsString()
+              : null;
+      if (!context.mounted) return;
+      if (content == null || content.isEmpty) {
+        _showMessage(context, 'The selected file is empty or unreadable.');
+        return;
+      }
+
+      final events = icsToEvents(content);
+      if (events.isEmpty) {
+        _showMessage(context, 'No valid events were found in the file.');
+        return;
+      }
+
+      myEvents.addAll(events);
+      await saveData();
+      if (!context.mounted) return;
+      _showMessage(context, 'Imported ${events.length} events.');
+    } catch (error) {
+      if (!context.mounted) return;
+      _showMessage(context, 'Could not import the file: $error');
+    }
+  }
+
+  Future<void> _exportIcs(BuildContext context) async {
+    try {
+      final directory = await getTemporaryDirectory();
+      final file = File('${directory.path}/calendar_export.ics');
+      await file.writeAsString(eventsToIcs(myEvents));
+      if (!context.mounted) return;
+      await SharePlus.instance.share(
+        ShareParams(files: [XFile(file.path)]),
+      );
+    } catch (error) {
+      if (!context.mounted) return;
+      _showMessage(context, 'Could not export the calendar: $error');
+    }
+  }
+
+  void _showMessage(BuildContext context, String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Widget _buildExportButton(String format, BuildContext context) {
     return Expanded(
       child: OutlinedButton(
         style: _buttonStyle().copyWith(
@@ -191,9 +259,11 @@ class ImportExportScreen extends StatelessWidget {
             EdgeInsets.symmetric(vertical: 16),
           ),
         ),
-        onPressed: () {
-          // TODO: export the calendar as this format
-        },
+        onPressed: format == '.ics'
+            ? () => _exportIcs(context)
+            : () {
+                // TODO: export the calendar as this format
+              },
         child: Text(format),
       ),
     );

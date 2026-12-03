@@ -120,12 +120,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
         saveData();
       },
       onDelete: () => _deleteEvent(event),
-      // TODO: open smart reschedule (1j)
-      onReschedule: () {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Smart reschedule is not ready yet')),
-        );
-      },
     );
   }
 

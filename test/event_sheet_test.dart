@@ -25,7 +25,7 @@ void main() {
     expect(find.text('Fixed time'), findsOneWidget);
     expect(find.text('1h 30m'), findsOneWidget);
     expect(find.text('Save'), findsOneWidget);
-    expect(find.text('Reschedule'), findsOneWidget);
+    expect(find.text('Reschedule'), findsNothing);
     expect(find.text('Delete task'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Close'));

@@ -85,14 +85,21 @@ class _EventDetailSheetState extends State<EventDetailSheet> {
     }
   }
 
-  Future<void> pickStartTime() async {
-    final picked = await showTimePicker(
+  // first the day, then the time. Cancelling the time keeps the old time
+  Future<void> pickStart() async {
+    final day = await showDatePicker(
+      context: context,
+      initialDate: start,
+      firstDate: addDays(start, -365),
+      lastDate: addDays(start, 365 * 2),
+    );
+    if (day == null || !mounted) return;
+    final time = await showTimePicker(
       context: context,
       initialTime: TimeOfDay.fromDateTime(start),
-    );
-    if (picked == null) return;
+    ) ?? TimeOfDay.fromDateTime(start);
     setState(() {
-      start = DateTime(start.year, start.month, start.day, picked.hour, picked.minute);
+      start = DateTime(day.year, day.month, day.day, time.hour, time.minute);
     });
   }
 
@@ -192,7 +199,7 @@ class _EventDetailSheetState extends State<EventDetailSheet> {
               buildRow(
                 'when',
                 InkWell(
-                  onTap: pickStartTime,
+                  onTap: pickStart,
                   child: Text(
                     '${formatShortDate(start)} · ${formatTime(start)}-${formatTime(end)}',
                   ),

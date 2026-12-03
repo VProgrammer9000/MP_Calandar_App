@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
+
 // The top of the login and sign up screens (1b): the logo and the two
 // buttons to switch between logging in and signing up
 class AuthHeader extends StatelessWidget {
@@ -10,21 +12,11 @@ class AuthHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final selected = FilledButton.styleFrom(
-      backgroundColor: Colors.black,
-      foregroundColor: Colors.white,
-    );
-    final other = OutlinedButton.styleFrom(
-      foregroundColor: Colors.black,
-      side: const BorderSide(color: Colors.black),
-    );
-
     Widget tab(String text, bool isSelected) {
       return Expanded(
         child: isSelected
-            ? FilledButton(style: selected, onPressed: () {}, child: Text(text))
-            : OutlinedButton(
-                style: other, onPressed: onSwitch, child: Text(text)),
+            ? FilledButton(onPressed: () {}, child: Text(text))
+            : OutlinedButton(onPressed: onSwitch, child: Text(text)),
       );
     }
 
@@ -45,7 +37,11 @@ class AuthHeader extends StatelessWidget {
             const SizedBox(width: 10),
             const Text(
               'chrono.ai',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.4,
+              ),
             ),
           ],
         ),
@@ -75,15 +71,15 @@ class AuthError extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.red.shade50,
-        border: Border.all(color: Colors.red),
+        color: AppColors.redLight,
+        borderRadius: BorderRadius.circular(radius),
       ),
       child: Row(
         children: [
-          const Icon(Icons.error_outline, color: Colors.red, size: 20),
+          const Icon(Icons.error_outline, color: AppColors.red, size: 20),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(message, style: const TextStyle(color: Colors.red)),
+            child: Text(message, style: const TextStyle(color: AppColors.red)),
           ),
         ],
       ),

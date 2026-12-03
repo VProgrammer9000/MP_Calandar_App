@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/app_settings.dart';
 import '../services/account_service.dart';
+import '../theme/app_theme.dart';
 import '../utils/dates.dart';
 import 'chat_screen.dart';
 import 'import_export_screen.dart';
@@ -29,28 +30,31 @@ class ProfileScreen extends StatelessWidget {
                     'ACCOUNT',
                     style: TextStyle(
                       fontSize: 12,
-                      color: Colors.grey,
-                      letterSpacing: 1.2,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.grey,
+                      letterSpacing: 0.8,
                     ),
                   ),
                   SizedBox(height: 4),
                   Text(
                     'Profile',
-                    style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      fontSize: 30,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.6,
+                    ),
                   ),
                 ],
               ),
             ),
-            const Divider(height: 2, thickness: 2, color: Colors.black),
+            const Divider(height: 1),
             _buildUserCard(),
-            const Divider(height: 2, thickness: 2, color: Colors.black),
             _buildStats(),
-            const Divider(height: 2, thickness: 2, color: Colors.black),
+            const SizedBox(height: 4),
             _buildWorkingHours(),
             const Divider(height: 1),
             _buildMenuRow(
               title: 'Labels & categories',
-              count: 4,
               onTap: () {
                 Navigator.push(
                   context,
@@ -61,7 +65,6 @@ class ProfileScreen extends StatelessWidget {
             const Divider(height: 1),
             _buildMenuRow(
               title: 'Import & export',
-              count: 2,
               onTap: () {
                 Navigator.push(
                   context,
@@ -88,14 +91,7 @@ class ProfileScreen extends StatelessWidget {
               padding: const EdgeInsets.all(20),
               child: OutlinedButton(
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.black,
-                  side: const BorderSide(color: Colors.black, width: 2),
-                  shape: const RoundedRectangleBorder(),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 16,
-                  ),
-                  alignment: Alignment.centerLeft,
+                  foregroundColor: AppColors.red,
                 ),
                 onPressed: () => _logOut(context),
                 child: const Text('Log out', style: TextStyle(fontSize: 16)),
@@ -144,13 +140,13 @@ class ProfileScreen extends StatelessWidget {
       child: Row(
         children: [
           Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              color: Colors.grey.shade200,
-              border: Border.all(color: Colors.grey, width: 2),
+            width: 56,
+            height: 56,
+            decoration: const BoxDecoration(
+              color: AppColors.field,
+              shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.person, size: 36, color: Colors.grey),
+            child: const Icon(Icons.person, size: 30, color: AppColors.grey),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -171,13 +167,16 @@ class ProfileScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  currentUser.value?.email ?? '',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.grey),
-                ),
+                // no email when login was skipped, then the name is centered
+                if ((currentUser.value?.email ?? '').isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    currentUser.value!.email,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: AppColors.grey),
+                  ),
+                ],
               ],
             ),
           ),
@@ -187,32 +186,42 @@ class ProfileScreen extends StatelessWidget {
   }
 
   Widget _buildStats() {
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _buildStat('87%', 'on time'),
-          const VerticalDivider(width: 1, color: Colors.grey),
-          _buildStat('14h', 'planned this week'),
-          const VerticalDivider(width: 1, color: Colors.grey),
-          _buildStat('23', 'tasks done'),
-        ],
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildStat('87%', 'on time'),
+            const SizedBox(width: 8),
+            _buildStat('14h', 'planned this week'),
+            const SizedBox(width: 8),
+            _buildStat('23', 'tasks done'),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildStat(String value, String caption) {
     return Expanded(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppColors.field,
+          borderRadius: BorderRadius.circular(radius),
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(value, style: const TextStyle(fontSize: 24)),
-            const SizedBox(height: 6),
+            Text(
+              value,
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 4),
             Text(
               caption,
-              style: const TextStyle(fontSize: 12, color: Colors.grey),
+              style: const TextStyle(fontSize: 12, color: AppColors.grey),
             ),
           ],
         ),
@@ -232,8 +241,9 @@ class ProfileScreen extends StatelessWidget {
               'WORKING HOURS',
               style: TextStyle(
                 fontSize: 12,
-                color: Colors.grey,
-                letterSpacing: 1.2,
+                fontWeight: FontWeight.w500,
+                color: AppColors.grey,
+                letterSpacing: 0.8,
               ),
             ),
             const SizedBox(height: 8),
@@ -244,7 +254,7 @@ class ProfileScreen extends StatelessWidget {
             const SizedBox(height: 2),
             const Text(
               'New tasks are only planned in these hours',
-              style: TextStyle(color: Colors.grey),
+              style: TextStyle(color: AppColors.grey),
             ),
           ],
         ),
@@ -254,21 +264,12 @@ class ProfileScreen extends StatelessWidget {
 
   Widget _buildMenuRow({
     required String title,
-    int? count,
     required VoidCallback onTap,
   }) {
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 20),
       title: Text(title),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (count != null)
-            Text('$count', style: const TextStyle(color: Colors.grey)),
-          const SizedBox(width: 8),
-          const Icon(Icons.chevron_right, color: Colors.grey),
-        ],
-      ),
+      trailing: const Icon(Icons.chevron_right, color: AppColors.grey),
       onTap: onTap,
     );
   }

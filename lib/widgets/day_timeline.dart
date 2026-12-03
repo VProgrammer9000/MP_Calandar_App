@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/calendar_event.dart';
+import '../theme/app_theme.dart';
 import '../utils/dates.dart';
 import 'animated_event_stack.dart';
 import 'press_scale.dart';
@@ -90,11 +91,11 @@ class HourLine extends StatelessWidget {
             padding: const EdgeInsets.only(left: 12, top: 4),
             child: Text(
               twoDigits(hour),
-              style: const TextStyle(fontSize: 11, color: Colors.black45),
+              style: const TextStyle(fontSize: 11, color: AppColors.grey),
             ),
           ),
         ),
-        Expanded(child: Container(height: 1, color: Colors.black12)),
+        Expanded(child: Container(height: 1, color: AppColors.line)),
       ],
     );
   }
@@ -116,15 +117,17 @@ class _EventBlock extends StatelessWidget {
         margin: const EdgeInsets.symmetric(vertical: 2),
         padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
         decoration: BoxDecoration(
-          color: Colors.grey.shade100,
+          color: AppColors.field,
+          // square on the left so the bar stays straight
+          borderRadius: const BorderRadius.horizontal(
+            right: Radius.circular(smallRadius),
+          ),
+          // only the bar on the left, no box around it
           border: Border(
             left: BorderSide(
-              color: event.fixed ? Colors.black : Colors.grey.shade500,
-              width: 4,
+              color: event.fixed ? AppColors.ink : AppColors.lightGrey,
+              width: 3,
             ),
-            top: const BorderSide(color: Colors.black87),
-            right: const BorderSide(color: Colors.black87),
-            bottom: const BorderSide(color: Colors.black87),
           ),
         ),
         child: Column(
@@ -134,14 +137,17 @@ class _EventBlock extends StatelessWidget {
               event.title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w600),
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+                color: AppColors.ink,
+              ),
             ),
             Text(
               '${formatTime(event.start)}-${formatTime(event.end)} · '
               '${event.fixed ? 'fixed' : 'flexible'}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12, color: Colors.black54),
+              style: const TextStyle(fontSize: 12, color: AppColors.grey),
             ),
           ],
         ),

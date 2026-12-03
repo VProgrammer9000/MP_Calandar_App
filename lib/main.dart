@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'screens/home_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'services/account_service.dart';
+import 'theme/app_theme.dart';
 
 Future<void> main() async {
   // needed before reading files when the app starts
@@ -23,15 +24,7 @@ class ChronoApp extends StatelessWidget {
     return MaterialApp(
       title: 'Chrono',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.red),
-        scaffoldBackgroundColor: Colors.white,
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Colors.white,
-          foregroundColor: Colors.black,
-          surfaceTintColor: Colors.white,
-        ),
-      ),
+      theme: buildTheme(),
       home: loggedIn ? const HomeScreen() : const OnboardingScreen(),
     );
   }

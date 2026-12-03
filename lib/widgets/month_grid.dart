@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/calendar_event.dart';
+import '../theme/app_theme.dart';
 import '../utils/dates.dart';
 import 'press_scale.dart';
 
@@ -46,14 +47,15 @@ class MonthGrid extends StatelessWidget {
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontSize: 12,
-                        color: Colors.black54,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.grey,
                       ),
                     ),
                   ),
                 ),
             ],
           ),
-          const Divider(height: 2, thickness: 2, color: Colors.black),
+          const Divider(height: 1),
           Expanded(
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -66,7 +68,7 @@ class MonthGrid extends StatelessWidget {
                   alignment: Alignment.topCenter,
                   child: Container(
                     decoration: const BoxDecoration(
-                      border: Border(left: BorderSide(color: Colors.black12)),
+                      border: Border(left: BorderSide(color: AppColors.line)),
                     ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -116,8 +118,8 @@ class MonthGrid extends StatelessWidget {
 
   BoxDecoration _cellBorder() => const BoxDecoration(
         border: Border(
-          right: BorderSide(color: Colors.black12),
-          bottom: BorderSide(color: Colors.black12),
+          right: BorderSide(color: AppColors.line),
+          bottom: BorderSide(color: AppColors.line),
         ),
       );
 }
@@ -149,7 +151,7 @@ class _MonthDayCell extends StatelessWidget {
         clipBehavior: Clip.hardEdge,
         padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
         decoration: decoration.copyWith(
-          color: isToday ? Colors.red.shade50 : null,
+          color: isToday ? AppColors.redLight : null,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -158,8 +160,8 @@ class _MonthDayCell extends StatelessWidget {
               '${day.day}',
               style: TextStyle(
                 fontSize: 12,
-                fontWeight: isToday ? FontWeight.bold : FontWeight.normal,
-                color: isToday ? Colors.red.shade700 : Colors.black87,
+                fontWeight: isToday ? FontWeight.w700 : FontWeight.w500,
+                color: isToday ? AppColors.red : AppColors.ink,
               ),
             ),
             const SizedBox(height: 4),
@@ -167,7 +169,10 @@ class _MonthDayCell extends StatelessWidget {
               Container(
                 height: 4,
                 margin: const EdgeInsets.only(bottom: 3),
-                color: event.fixed ? Colors.black87 : Colors.grey.shade400,
+                decoration: BoxDecoration(
+                  color: event.fixed ? AppColors.ink : AppColors.lightGrey,
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
           ],
         ),

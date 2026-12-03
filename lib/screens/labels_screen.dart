@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
+
 // Layout follows wireframe 1k. All labels are placeholders for now.
 class LabelsScreen extends StatelessWidget {
   const LabelsScreen({super.key});
@@ -23,27 +25,24 @@ class LabelsScreen extends StatelessWidget {
                           '4 LABELS',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Colors.grey,
-                            letterSpacing: 1.2,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.grey,
+                            letterSpacing: 0.8,
                           ),
                         ),
                         SizedBox(height: 4),
                         Text(
                           'Labels',
                           style: TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.bold,
+                            fontSize: 30,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.6,
                           ),
                         ),
                       ],
                     ),
                   ),
                   OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.black,
-                      side: const BorderSide(color: Colors.grey, width: 2),
-                      shape: const RoundedRectangleBorder(),
-                    ),
                     onPressed: () {
                       Navigator.pop(context);
                     },
@@ -52,29 +51,19 @@ class LabelsScreen extends StatelessWidget {
                 ],
               ),
             ),
-            const Divider(height: 2, thickness: 2, color: Colors.black),
+            const Divider(height: 1),
             _buildLabelRow(
-                'University', 'Weekdays 08:00 - 18:00', Colors.black),
+                'University', 'Weekdays 08:00 - 18:00', AppColors.ink),
             const Divider(height: 1),
-            _buildLabelRow('Work', 'Min 30 min gap', Colors.grey.shade600),
+            _buildLabelRow('Work', 'Min 30 min gap', AppColors.grey),
             const Divider(height: 1),
-            _buildLabelRow('Health', 'Mornings only', Colors.grey.shade400),
+            _buildLabelRow('Health', 'Mornings only', AppColors.lightGrey),
             const Divider(height: 1),
-            _buildLabelRow('Personal', 'Never move', Colors.red),
+            _buildLabelRow('Personal', 'Never move', AppColors.red),
             const Divider(height: 1),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
               child: OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.black,
-                  side: const BorderSide(color: Colors.black, width: 2),
-                  shape: const RoundedRectangleBorder(),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 16,
-                  ),
-                  alignment: Alignment.centerLeft,
-                ),
                 onPressed: () {
                   // TODO: open a form for a new label
                 },
@@ -86,7 +75,7 @@ class LabelsScreen extends StatelessWidget {
               padding: EdgeInsets.symmetric(horizontal: 20),
               child: Text(
                 'Each label carries a scheduling rule (time window, min gap, never-move)',
-                style: TextStyle(fontSize: 12, color: Colors.grey),
+                style: TextStyle(fontSize: 12, color: AppColors.grey),
               ),
             ),
           ],
@@ -98,10 +87,17 @@ class LabelsScreen extends StatelessWidget {
   Widget _buildLabelRow(String name, String rule, Color color) {
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-      leading: Container(width: 24, height: 24, color: color),
-      title: Text(name),
-      subtitle: Text(rule, style: const TextStyle(color: Colors.grey)),
-      trailing: const Text('edit', style: TextStyle(color: Colors.grey)),
+      leading: Container(
+        width: 20,
+        height: 20,
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(smallRadius),
+        ),
+      ),
+      title: Text(name, style: const TextStyle(fontWeight: FontWeight.w500)),
+      subtitle: Text(rule, style: const TextStyle(color: AppColors.grey)),
+      trailing: const Text('edit', style: TextStyle(color: AppColors.grey)),
       onTap: () {
         // TODO: edit the label and its rule
       },

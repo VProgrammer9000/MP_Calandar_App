@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/calendar_event.dart';
 import '../models/task_draft.dart';
 import '../models/task_label.dart';
+import '../theme/app_theme.dart';
 import '../utils/dates.dart';
 
 // Opens the detail / edit sheet (1o) from the bottom of the screen.
@@ -15,8 +16,6 @@ void showEventDetailSheet(
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
-    backgroundColor: Colors.white,
-    shape: const RoundedRectangleBorder(),
     builder: (context) => EventDetailSheet(
       event: event,
       onSave: onSave,
@@ -72,7 +71,7 @@ class _EventDetailSheetState extends State<EventDetailSheet> {
   DateTime get end => start.add(Duration(minutes: minutes));
 
   // same size as the plain text rows
-  final rowTextStyle = const TextStyle(fontSize: 14, color: Colors.black);
+  final rowTextStyle = const TextStyle(fontSize: 14, color: AppColors.ink);
 
   String priorityName(Priority p) {
     switch (p) {
@@ -154,10 +153,8 @@ class _EventDetailSheetState extends State<EventDetailSheet> {
     }
 
     return Container(
-      // red line on top like in the wireframe
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: Colors.red.shade700, width: 3)),
-      ),
+      // a bit of room under the round top corners of the sheet
+      padding: const EdgeInsets.only(top: 4),
       child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
@@ -174,16 +171,21 @@ class _EventDetailSheetState extends State<EventDetailSheet> {
                       children: [
                         Text(
                           topLine,
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontSize: 12,
-                            letterSpacing: 1,
-                            color: Colors.red.shade700,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.8,
+                            color: AppColors.red,
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           event.title,
-                          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w500),
+                          style: const TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.4,
+                          ),
                         ),
                       ],
                     ),
@@ -260,7 +262,14 @@ class _EventDetailSheetState extends State<EventDetailSheet> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Container(width: 10, height: 10, color: l.color),
+                            Container(
+                              width: 10,
+                              height: 10,
+                              decoration: BoxDecoration(
+                                color: l.color,
+                                borderRadius: BorderRadius.circular(2),
+                              ),
+                            ),
                             const SizedBox(width: 6),
                             Text(l.name),
                           ],
@@ -275,9 +284,6 @@ class _EventDetailSheetState extends State<EventDetailSheet> {
                 width: double.infinity,
                 child: FilledButton(
                   style: FilledButton.styleFrom(
-                    backgroundColor: Colors.black,
-                    foregroundColor: Colors.white,
-                    shape: const RoundedRectangleBorder(),
                     padding: const EdgeInsets.symmetric(vertical: 16),
                   ),
                   onPressed: save,
@@ -288,7 +294,7 @@ class _EventDetailSheetState extends State<EventDetailSheet> {
                 alignment: Alignment.centerLeft,
                 child: TextButton(
                   style: TextButton.styleFrom(
-                    foregroundColor: Colors.grey.shade600,
+                    foregroundColor: AppColors.red,
                     padding: EdgeInsets.zero,
                   ),
                   onPressed: () {
@@ -309,14 +315,14 @@ class _EventDetailSheetState extends State<EventDetailSheet> {
   Widget buildRow(String name, Widget value) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: Colors.grey.shade300)),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppColors.line)),
       ),
       child: Row(
         children: [
           SizedBox(
             width: 100,
-            child: Text(name, style: const TextStyle(color: Colors.grey)),
+            child: Text(name, style: const TextStyle(color: AppColors.grey)),
           ),
           Expanded(
             child: Align(alignment: Alignment.centerLeft, child: value),

@@ -6,6 +6,7 @@ import '../models/app_settings.dart';
 import '../models/calendar_event.dart';
 import '../models/task_draft.dart';
 import '../services/llm_service.dart';
+import '../theme/app_theme.dart';
 import '../utils/dates.dart';
 import '../utils/slot_finder.dart';
 import 'settings_summary.dart';
@@ -15,15 +16,14 @@ const _examplePrompts = [
   'Gym 3x this week',
 ];
 
-// Black block button used for the main actions on this page
+// Dark block button used for the main actions on this page
 final _blackButtonStyle = TextButton.styleFrom(
-  backgroundColor: Colors.black,
+  backgroundColor: AppColors.ink,
   foregroundColor: Colors.white,
-  disabledBackgroundColor: Colors.black26,
+  disabledBackgroundColor: AppColors.lightGrey,
   disabledForegroundColor: Colors.white,
-  shape: const RoundedRectangleBorder(),
-  alignment: Alignment.centerLeft,
-  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
+  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
 );
 
 // 1g: the user describes the task in their own words, the assistant reads it
@@ -126,7 +126,11 @@ class _AddByPromptState extends State<AddByPrompt> {
       children: [
         const Text(
           'describe it in your own words',
-          style: TextStyle(fontSize: 12, color: Colors.black54),
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: AppColors.grey,
+          ),
         ),
         const SizedBox(height: 6),
         TextFormField(
@@ -134,13 +138,6 @@ class _AddByPromptState extends State<AddByPrompt> {
           minLines: 3,
           maxLines: 5,
           textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(
-            border: OutlineInputBorder(borderRadius: BorderRadius.zero),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.zero,
-              borderSide: BorderSide(color: Colors.black, width: 1.5),
-            ),
-          ),
         ),
         const SizedBox(height: 8),
         Wrap(
@@ -150,11 +147,16 @@ class _AddByPromptState extends State<AddByPrompt> {
             for (final example in _examplePrompts)
               TextButton(
                 style: TextButton.styleFrom(
-                  foregroundColor: Colors.black54,
-                  side: const BorderSide(color: Colors.black26),
-                  shape: const RoundedRectangleBorder(),
+                  backgroundColor: AppColors.field,
+                  foregroundColor: AppColors.ink,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(smallRadius),
+                  ),
                   visualDensity: VisualDensity.compact,
-                  textStyle: const TextStyle(fontSize: 12),
+                  textStyle: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
                 onPressed: () {
                   setState(() => _promptController.text = example);
@@ -184,11 +186,11 @@ class _AddByPromptState extends State<AddByPrompt> {
         ),
         if (_errorMessage != null) ...[
           const SizedBox(height: 12),
-          Text(_errorMessage!, style: TextStyle(color: Colors.red.shade700)),
+          Text(_errorMessage!, style: const TextStyle(color: AppColors.red)),
         ],
         if (_readTask != null) ...[
           const SizedBox(height: 20),
-          const Divider(height: 2, thickness: 2, color: Colors.black),
+          const Divider(height: 1),
           _buildSectionTitle('WHAT IT READ'),
           _buildReadRow('title', _readTask!.title),
           _buildReadRow(
@@ -210,10 +212,10 @@ class _AddByPromptState extends State<AddByPrompt> {
             _buildSlotRow(i, _proposedSlots[i]),
           if (_slotWarning() != null) ...[
             const SizedBox(height: 12),
-            Text(_slotWarning()!, style: TextStyle(color: Colors.red.shade700)),
+            Text(_slotWarning()!, style: const TextStyle(color: AppColors.red)),
           ],
           const SizedBox(height: 16),
-          const Divider(height: 2, thickness: 2, color: Colors.black),
+          const Divider(height: 1),
           const SizedBox(height: 16),
           TextButton(
             style: _blackButtonStyle,
@@ -233,10 +235,11 @@ class _AddByPromptState extends State<AddByPrompt> {
       padding: const EdgeInsets.only(top: 20, bottom: 8),
       child: Text(
         text,
-        style: TextStyle(
+        style: const TextStyle(
           fontSize: 12,
-          letterSpacing: 1,
-          color: Colors.red.shade700,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.8,
+          color: AppColors.grey,
         ),
       ),
     );
@@ -246,7 +249,7 @@ class _AddByPromptState extends State<AddByPrompt> {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 8),
       decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: Colors.black12)),
+        border: Border(bottom: BorderSide(color: AppColors.line)),
       ),
       child: Row(
         children: [
@@ -254,7 +257,7 @@ class _AddByPromptState extends State<AddByPrompt> {
             width: 90,
             child: Text(
               name,
-              style: const TextStyle(fontSize: 12, color: Colors.black54),
+              style: const TextStyle(fontSize: 12, color: AppColors.grey),
             ),
           ),
           Expanded(child: Text(value)),
@@ -268,11 +271,10 @@ class _AddByPromptState extends State<AddByPrompt> {
 
     return Container(
       decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: Colors.black12)),
+        border: Border(bottom: BorderSide(color: AppColors.line)),
       ),
       child: CheckboxListTile(
         value: picked,
-        activeColor: Colors.black,
         contentPadding: EdgeInsets.zero,
         onChanged: (value) {
           setState(() {
@@ -285,17 +287,20 @@ class _AddByPromptState extends State<AddByPrompt> {
         },
         title: Row(
           children: [
-            Container(width: 3, height: 36, color: Colors.red.shade700),
+            Container(width: 3, height: 36, color: AppColors.red),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(slot.title),
+                  Text(
+                    slot.title,
+                    style: const TextStyle(fontWeight: FontWeight.w500),
+                  ),
                   Text(
                     '${formatShortDate(slot.start)} · '
                     '${formatTime(slot.start)}-${formatTime(slot.end)}',
-                    style: const TextStyle(fontSize: 12, color: Colors.black54),
+                    style: const TextStyle(fontSize: 12, color: AppColors.grey),
                   ),
                 ],
               ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
 import '../widgets/add_task_form.dart';
 import '../widgets/add_event_form.dart';
 import '../widgets/add_by_prompt.dart';
@@ -32,7 +33,7 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _buildHeader(),
-            const Divider(height: 2, thickness: 2, color: Colors.black),
+            const Divider(height: 1),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
               child: SegmentedButton<AddMode>(
@@ -48,13 +49,6 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                 onSelectionChanged: (selection) {
                   setState(() => _mode = selection.first);
                 },
-                style: SegmentedButton.styleFrom(
-                  selectedBackgroundColor: Colors.black,
-                  selectedForegroundColor: Colors.white,
-                  foregroundColor: Colors.black,
-                  side: const BorderSide(color: Colors.black),
-                  shape: const RoundedRectangleBorder(),
-                ),
               ),
             ),
             Expanded(
@@ -86,24 +80,24 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                   'NEW',
                   style: TextStyle(
                     fontSize: 12,
-                    letterSpacing: 1,
-                    color: Colors.black54,
+                    fontWeight: FontWeight.w500,
+                    letterSpacing: 0.8,
+                    color: AppColors.grey,
                   ),
                 ),
                 SizedBox(height: 4),
                 Text(
                   'Add to my week',
-                  style: TextStyle(fontSize: 26, fontWeight: FontWeight.w500),
+                  style: TextStyle(
+                    fontSize: 30,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.6,
+                  ),
                 ),
               ],
             ),
           ),
           TextButton(
-            style: TextButton.styleFrom(
-              foregroundColor: Colors.black,
-              side: const BorderSide(color: Colors.black54),
-              shape: const RoundedRectangleBorder(),
-            ),
             onPressed: () => Navigator.pop(context),
             child: const Text('Back'),
           ),

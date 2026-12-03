@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/calendar_event.dart';
+import '../theme/app_theme.dart';
 import '../utils/dates.dart';
 import 'animated_event_stack.dart';
 import 'day_timeline.dart';
@@ -113,21 +114,27 @@ class _WeekEventBlockState extends State<_WeekEventBlock> {
     final button = OutlinedButton(
       statesController: _states,
       onPressed: widget.onTap,
+      clipBehavior: Clip.antiAlias,
       style: OutlinedButton.styleFrom(
         padding: EdgeInsets.zero,
         minimumSize: Size.zero,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        backgroundColor: Colors.grey.shade100,
-        foregroundColor: Colors.black,
-        side: const BorderSide(color: Colors.black87),
-        shape: const RoundedRectangleBorder(),
+        backgroundColor: AppColors.field,
+        foregroundColor: AppColors.ink,
+        side: BorderSide.none,
+        // square on the left so the bar stays straight
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.horizontal(
+            right: Radius.circular(smallRadius),
+          ),
+        ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
             width: 3,
-            color: event.fixed ? Colors.black : Colors.grey.shade500,
+            color: event.fixed ? AppColors.ink : AppColors.lightGrey,
           ),
           Expanded(
             child: Padding(
@@ -137,7 +144,7 @@ class _WeekEventBlockState extends State<_WeekEventBlock> {
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
                 // small so words like "shopping" fit in the narrow columns
-                style: const TextStyle(fontSize: 9),
+                style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w500),
               ),
             ),
           ),

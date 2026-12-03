@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/account_service.dart';
+import '../theme/app_theme.dart';
 import '../utils/validators.dart';
 import '../widgets/auth_header.dart';
 import 'home_screen.dart';
@@ -102,7 +103,7 @@ class _SignupScreenState extends State<SignupScreen> {
                 Text(
                   'Your tasks and settings are kept on this phone',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Colors.grey.shade600,
+                        color: AppColors.grey,
                       ),
                 ),
                 const SizedBox(height: 28),
@@ -161,8 +162,6 @@ class _SignupScreenState extends State<SignupScreen> {
                 const SizedBox(height: 28),
                 FilledButton(
                   style: FilledButton.styleFrom(
-                    backgroundColor: Colors.black,
-                    foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
                   onPressed: _loading ? null : _onSignUpPressed,
@@ -179,7 +178,7 @@ class _SignupScreenState extends State<SignupScreen> {
                 ),
                 const SizedBox(height: 8),
                 TextButton(
-                  style: TextButton.styleFrom(foregroundColor: Colors.grey),
+                  style: TextButton.styleFrom(foregroundColor: AppColors.grey),
                   onPressed: _goToLogin,
                   child: const Text('Already have an account? Log in'),
                 ),

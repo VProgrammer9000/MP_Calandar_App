@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
 import 'login_screen.dart';
 
 class OnboardingScreen extends StatelessWidget {
@@ -46,7 +47,8 @@ class OnboardingScreen extends StatelessWidget {
                     'chrono.ai',
                     style: TextStyle(
                       fontSize: 24,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.4,
                     ),
                   ),
                 ],
@@ -77,7 +79,7 @@ class OnboardingScreen extends StatelessWidget {
                 'Organize your workflow, track your tasks, and stay on top '
                 'of your daily schedule effortlessly.',
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Colors.grey.shade600,
+                      color: AppColors.grey,
                       height: 1.4,
                     ),
               ),
@@ -95,15 +97,13 @@ class OnboardingScreen extends StatelessWidget {
               const SizedBox(height: 24),
               FilledButton(
                 style: FilledButton.styleFrom(
-                  backgroundColor: Colors.black,
-                  foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
                 onPressed: () => onNextPressed(context),
                 child: const Text('Next'),
               ),
               TextButton(
-                style: TextButton.styleFrom(foregroundColor: Colors.grey),
+                style: TextButton.styleFrom(foregroundColor: AppColors.grey),
                 onPressed: () => onSkipPressed(context),
                 child: const Text('Skip'),
               ),
@@ -126,7 +126,7 @@ class _StepIndicator extends StatelessWidget {
       width: isActive ? 24 : 10,
       height: 6,
       decoration: BoxDecoration(
-        color: isActive ? Colors.black : Colors.grey.shade300,
+        color: isActive ? AppColors.ink : AppColors.lightGrey,
         borderRadius: BorderRadius.circular(3),
       ),
     );

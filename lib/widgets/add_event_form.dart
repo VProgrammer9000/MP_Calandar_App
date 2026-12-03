@@ -4,6 +4,7 @@ import '../data/sample_data.dart';
 import '../models/app_settings.dart';
 import '../models/task_draft.dart';
 import '../models/task_label.dart';
+import '../theme/app_theme.dart';
 import '../utils/dates.dart';
 import '../utils/slot_finder.dart';
 
@@ -144,15 +145,11 @@ class _AddEventFormState extends State<AddEventForm> {
             _labelText('priority'),
             _priorities(),
             const SizedBox(height: 12),
-            const Divider(height: 2, thickness: 2, color: Colors.black),
+            const Divider(height: 1),
             const SizedBox(height: 16),
             FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: Colors.black,
-                foregroundColor: Colors.white,
-                shape: const RoundedRectangleBorder(),
-                alignment: Alignment.centerLeft,
-                padding: const EdgeInsets.all(18),
+                padding: const EdgeInsets.all(16),
               ),
               onPressed: _save,
               child: const Text('Add event'),
@@ -193,8 +190,18 @@ class _AddEventFormState extends State<AddEventForm> {
         children: [
           for (final label in defaultLabels)
             ChoiceChip(
-              label: Text(label.name),
+              label: Text(
+                label.name,
+                style: TextStyle(
+                  fontWeight: FontWeight.w500,
+                  color: _label == label.name ? Colors.white : AppColors.ink,
+                ),
+              ),
               selected: _label == label.name,
+              showCheckmark: false,
+              selectedColor: AppColors.ink,
+              backgroundColor: AppColors.field,
+              side: BorderSide.none,
               onSelected: (value) =>
                   setState(() => _label = value ? label.name : null),
             ),
@@ -222,6 +229,7 @@ class _AddEventFormState extends State<AddEventForm> {
               Expanded(
                 child: RadioListTile<Priority>(
                   value: priority,
+                  activeColor: AppColors.ink,
                   contentPadding: EdgeInsets.zero,
                   title: Text(priority.name[0].toUpperCase()),
                 ),
@@ -232,13 +240,19 @@ class _AddEventFormState extends State<AddEventForm> {
 
   Widget _labelText(String text) => Padding(
         padding: const EdgeInsets.only(bottom: 6),
-        child: Text(text, style: const TextStyle(color: Colors.black54)),
+        child: Text(
+          text,
+          style: const TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: AppColors.grey,
+          ),
+        ),
       );
 
   InputDecoration _decoration({String? hint, Widget? icon}) => InputDecoration(
         isDense: true,
         hintText: hint,
         suffixIcon: icon,
-        border: const OutlineInputBorder(borderRadius: BorderRadius.zero),
       );
 }

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../services/account_service.dart';
+import '../theme/app_theme.dart';
 import '../utils/validators.dart';
 import '../widgets/auth_header.dart';
 import 'home_screen.dart';
@@ -95,7 +96,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 Text(
                   'Please enter your details to sign in',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Colors.grey.shade600,
+                        color: AppColors.grey,
                       ),
                 ),
                 const SizedBox(height: 28),
@@ -142,8 +143,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 28),
                 FilledButton(
                   style: FilledButton.styleFrom(
-                    backgroundColor: Colors.black,
-                    foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
                   onPressed: _loading ? null : _onLoginPressed,
@@ -160,14 +159,14 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 const SizedBox(height: 8),
                 TextButton(
-                  style: TextButton.styleFrom(foregroundColor: Colors.grey),
+                  style: TextButton.styleFrom(foregroundColor: AppColors.grey),
                   onPressed: _goToSignUp,
                   child: const Text("Don't have an account? Sign up"),
                 ),
                 // only in debug builds, so it is not in the APK we hand in
                 if (kDebugMode)
                   TextButton(
-                    style: TextButton.styleFrom(foregroundColor: Colors.grey),
+                    style: TextButton.styleFrom(foregroundColor: AppColors.grey),
                     onPressed: _onSkipLoginPressed,
                     child: const Text('Skip login'),
                   ),

@@ -4,6 +4,7 @@ import '../data/sample_data.dart';
 import '../models/task.dart';
 import '../models/task_draft.dart';
 import '../services/storage_service.dart';
+import '../theme/app_theme.dart';
 import '../utils/dates.dart';
 import '../widgets/add_task_form.dart';
 import '../widgets/fade_slide_in.dart';
@@ -84,9 +85,6 @@ class _TasksScreenState extends State<TasksScreen> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      // white and square like the event sheet in the calendar
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(),
       builder: (context) => AddTaskForm(task: task),
     );
     final index = myTasks.indexOf(task);
@@ -156,21 +154,25 @@ class _TasksScreenState extends State<TasksScreen> {
                     '$openCount OPEN · ${openMinutes ~/ 60} H TO PLACE',
                     style: const TextStyle(
                       fontSize: 12,
-                      color: Colors.grey,
-                      letterSpacing: 1.2,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.grey,
+                      letterSpacing: 0.8,
                     ),
                   ),
                   const SizedBox(height: 4),
                   const Text(
                     'Tasks',
-                    style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      fontSize: 30,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.6,
+                    ),
                   ),
                 ],
               ),
             ),
-            const Divider(height: 2, thickness: 2, color: Colors.black),
             buildFilterRow(),
-            Divider(height: 1, color: Colors.grey.shade300),
+            const Divider(height: 1),
             Expanded(
               // the list fades in when the filter changes. The old list is
               // dropped right away so the two don't blur into each other
@@ -197,13 +199,13 @@ class _TasksScreenState extends State<TasksScreen> {
                       ? const Center(
                           child: Text(
                             'No tasks here',
-                            style: TextStyle(color: Colors.grey),
+                            style: TextStyle(color: AppColors.grey),
                           ),
                         )
                       : ListView.separated(
                           itemCount: tasks.length,
                           separatorBuilder: (context, index) =>
-                              Divider(height: 1, color: Colors.grey.shade300),
+                              const Divider(height: 1, indent: 64),
                           itemBuilder: (context, index) {
                             return buildTaskTile(tasks[index]);
                           },
@@ -215,9 +217,6 @@ class _TasksScreenState extends State<TasksScreen> {
         ),
       ),
       floatingActionButton: FloatingActionButton(
-        backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
-        shape: const RoundedRectangleBorder(),
         onPressed: openAddTask,
         child: const Icon(Icons.add),
       ),
@@ -237,13 +236,12 @@ class _TasksScreenState extends State<TasksScreen> {
                 label: Text(filter),
                 selected: filter == selectedFilter,
                 showCheckmark: false,
-                selectedColor: Colors.black,
-                backgroundColor: Colors.white,
+                selectedColor: AppColors.ink,
+                backgroundColor: AppColors.field,
+                side: BorderSide.none,
                 labelStyle: TextStyle(
-                  color: filter == selectedFilter ? Colors.white : Colors.black,
-                ),
-                shape: const RoundedRectangleBorder(
-                  side: BorderSide(color: Colors.grey),
+                  fontWeight: FontWeight.w500,
+                  color: filter == selectedFilter ? Colors.white : AppColors.ink,
                 ),
                 onSelected: (selected) {
                   setState(() {
@@ -263,7 +261,7 @@ class _TasksScreenState extends State<TasksScreen> {
       key: ObjectKey(task),
       direction: DismissDirection.endToStart,
       background: Container(
-        color: Colors.red.shade700,
+        color: AppColors.red,
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 20),
         child: const Icon(Icons.delete_outline, color: Colors.white),
@@ -277,7 +275,6 @@ class _TasksScreenState extends State<TasksScreen> {
           child: CheckboxListTile(
             value: task.done,
             controlAffinity: ListTileControlAffinity.leading,
-            activeColor: Colors.black,
             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             onChanged: (value) {
               setState(() {
@@ -297,7 +294,7 @@ class _TasksScreenState extends State<TasksScreen> {
                       style: DefaultTextStyle.of(context).style.copyWith(
                             fontSize: 16,
                             fontWeight: FontWeight.w500,
-                            color: task.done ? Colors.grey : Colors.black,
+                            color: task.done ? AppColors.grey : AppColors.ink,
                           ),
                       child: Text(task.title),
                     ),
@@ -309,7 +306,7 @@ class _TasksScreenState extends State<TasksScreen> {
                         duration: const Duration(milliseconds: 250),
                         curve: Curves.easeOut,
                         widthFactor: task.done ? 1 : 0,
-                        child: Container(height: 1.5, color: Colors.grey),
+                        child: Container(height: 1.5, color: AppColors.grey),
                       ),
                     ),
                   ),
@@ -321,11 +318,11 @@ class _TasksScreenState extends State<TasksScreen> {
               children: [
                 if (task.description.isNotEmpty) ...[
                   const SizedBox(height: 2),
-                  Text(task.description, style: const TextStyle(color: Colors.grey)),
+                  Text(task.description, style: const TextStyle(color: AppColors.grey)),
                 ],
                 if (task.location != null && task.location!.isNotEmpty) ...[
                   const SizedBox(height: 2),
-                  Text(task.location!, style: const TextStyle(color: Colors.grey)),
+                  Text(task.location!, style: const TextStyle(color: AppColors.grey)),
                 ],
                 const SizedBox(height: 8),
                 // Wrap so the tags go to a new line on small screens
@@ -333,17 +330,23 @@ class _TasksScreenState extends State<TasksScreen> {
                   spacing: 6,
                   runSpacing: 4,
                   children: [
-                    if (task.label != null) buildTag(task.label!, Colors.white),
-                    buildTag(task.fixed ? 'Fixed' : 'Flexible', Colors.grey.shade200),
+                    if (task.label != null) buildTag(task.label!),
+                    buildTag(task.fixed ? 'Fixed' : 'Flexible'),
                     if (task.deadline != null)
-                      buildTag('Due ${formatShortDate(task.deadline!)}', Colors.white),
+                      buildTag(
+                        'Due ${formatShortDate(task.deadline!)}',
+                        color: AppColors.red,
+                      ),
                   ],
                 ),
               ],
             ),
             secondary: Text(
               formatLength(task.minutes),
-              style: const TextStyle(color: Colors.grey),
+              style: const TextStyle(
+                color: AppColors.grey,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
         ),
@@ -351,15 +354,22 @@ class _TasksScreenState extends State<TasksScreen> {
     );
   }
 
-  // Small box with a border, used for the label and the flexible/fixed type
-  Widget buildTag(String text, Color color) {
+  // Small grey box, used for the label, the flexible/fixed type and the due date
+  Widget buildTag(String text, {Color color = AppColors.ink}) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(
-        color: color,
-        border: Border.all(color: Colors.grey),
+        color: color == AppColors.red ? AppColors.redLight : AppColors.field,
+        borderRadius: BorderRadius.circular(4),
       ),
-      child: Text(text, style: const TextStyle(fontSize: 12)),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+          color: color,
+        ),
+      ),
     );
   }
 }

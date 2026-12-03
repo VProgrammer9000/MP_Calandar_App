@@ -2,12 +2,14 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
+
 // Three dots that bounce one after the other, shown while the assistant is
 // writing its answer
 class TypingDots extends StatefulWidget {
   final Color color;
 
-  const TypingDots({super.key, this.color = const Color(0xff616161)});
+  const TypingDots({super.key, this.color = AppColors.grey});
 
   @override
   State<TypingDots> createState() => _TypingDotsState();

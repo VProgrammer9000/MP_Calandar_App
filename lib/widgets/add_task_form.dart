@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/task.dart';
 import '../models/task_draft.dart';
 import '../models/task_label.dart';
+import '../theme/app_theme.dart';
 import '../utils/dates.dart';
 
 // null means the task stays one block
@@ -283,10 +284,9 @@ class _AddTaskFormState extends State<AddTaskForm> {
                   ChoiceChip(
                     selected: _label == label.name,
                     showCheckmark: false,
-                    selectedColor: Colors.grey.shade300,
-                    backgroundColor: Colors.white,
-                    side: const BorderSide(color: Colors.black26),
-                    shape: const RoundedRectangleBorder(),
+                    selectedColor: AppColors.ink,
+                    backgroundColor: AppColors.field,
+                    side: BorderSide.none,
                     visualDensity: VisualDensity.compact,
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     labelPadding: const EdgeInsets.only(left: 2, right: 4),
@@ -294,10 +294,24 @@ class _AddTaskFormState extends State<AddTaskForm> {
                       width: 14,
                       height: 14,
                     ),
-                    avatar:
-                        Container(width: 10, height: 10, color: label.color),
-                    label:
-                        Text(label.name, style: const TextStyle(fontSize: 11)),
+                    avatar: Container(
+                      width: 10,
+                      height: 10,
+                      decoration: BoxDecoration(
+                        color: label.color,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                    label: Text(
+                      label.name,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                        color: _label == label.name
+                            ? Colors.white
+                            : AppColors.ink,
+                      ),
+                    ),
                     onSelected: (selected) {
                       setState(() => _label = selected ? label.name : null);
                     },
@@ -318,13 +332,6 @@ class _AddTaskFormState extends State<AddTaskForm> {
                 onSelectionChanged: (selection) {
                   setState(() => _fixed = selection.first);
                 },
-                style: SegmentedButton.styleFrom(
-                  selectedBackgroundColor: Colors.black,
-                  selectedForegroundColor: Colors.white,
-                  foregroundColor: Colors.black,
-                  side: const BorderSide(color: Colors.black),
-                  shape: const RoundedRectangleBorder(),
-                ),
               ),
             ),
             const SizedBox(height: 16),
@@ -340,7 +347,7 @@ class _AddTaskFormState extends State<AddTaskForm> {
                     Expanded(
                       child: RadioListTile<Priority>(
                         value: priority,
-                        activeColor: Colors.black,
+                        activeColor: AppColors.ink,
                         contentPadding: EdgeInsets.zero,
                         dense: true,
                         visualDensity: VisualDensity.compact,
@@ -354,16 +361,12 @@ class _AddTaskFormState extends State<AddTaskForm> {
               ),
             ),
             const SizedBox(height: 12),
-            const Divider(height: 2, thickness: 2, color: Colors.black),
+            const Divider(height: 1),
             const SizedBox(height: 16),
             FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: Colors.black,
-                foregroundColor: Colors.white,
-                shape: const RoundedRectangleBorder(),
-                alignment: Alignment.centerLeft,
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
               ),
               onPressed: _schedule,
               child: Text(widget.task == null ? 'Add task' : 'Save changes'),
@@ -371,12 +374,8 @@ class _AddTaskFormState extends State<AddTaskForm> {
             const SizedBox(height: 10),
             OutlinedButton(
               style: OutlinedButton.styleFrom(
-                foregroundColor: Colors.black,
-                side: const BorderSide(color: Colors.black),
-                shape: const RoundedRectangleBorder(),
-                alignment: Alignment.centerLeft,
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
               ),
               onPressed: () => Navigator.pop(context),
               child: const Text('Cancel'),
@@ -392,7 +391,11 @@ class _AddTaskFormState extends State<AddTaskForm> {
       padding: const EdgeInsets.only(bottom: 6),
       child: Text(
         text,
-        style: const TextStyle(fontSize: 12, color: Colors.black54),
+        style: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: AppColors.grey,
+        ),
       ),
     );
   }
@@ -407,11 +410,6 @@ class _AddTaskFormState extends State<AddTaskForm> {
       suffixText: suffixText,
       suffixIcon: suffixIcon,
       hintText: hintText,
-      border: const OutlineInputBorder(borderRadius: BorderRadius.zero),
-      focusedBorder: const OutlineInputBorder(
-        borderRadius: BorderRadius.zero,
-        borderSide: BorderSide(color: Colors.black, width: 1.5),
-      ),
     );
   }
 }

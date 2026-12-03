@@ -10,6 +10,7 @@ import '../models/calendar_event.dart';
 import '../services/chat_service.dart';
 import '../services/llm_service.dart';
 import '../services/storage_service.dart';
+import '../theme/app_theme.dart';
 import '../utils/dates.dart';
 import '../widgets/message_appear.dart';
 import '../widgets/settings_summary.dart';
@@ -268,8 +269,8 @@ class _ChatBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bubbleColor = isUser ? Colors.black : Colors.grey.shade100;
-    final textColor = isUser ? Colors.white : Colors.black;
+    final bubbleColor = isUser ? AppColors.ink : AppColors.field;
+    final textColor = isUser ? Colors.white : AppColors.ink;
     return Align(
       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
@@ -278,22 +279,26 @@ class _ChatBubble extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: bubbleColor,
-          border: Border.all(color: isUser ? Colors.black : Colors.grey),
-          borderRadius: BorderRadius.circular(4),
+          // the corner on the side of the sender is a bit sharper
+          borderRadius: BorderRadius.only(
+            topLeft: const Radius.circular(radius),
+            topRight: const Radius.circular(radius),
+            bottomLeft: Radius.circular(isUser ? radius : 4),
+            bottomRight: Radius.circular(isUser ? 4 : radius),
+          ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(text, style: TextStyle(color: textColor, height: 1.35)),
+            Text(text,
+                style: TextStyle(color: textColor, fontSize: 15, height: 1.35)),
             if (showReviewButton) ...[
               const SizedBox(height: 12),
               OutlinedButton(
                 onPressed: onReviewChanges,
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.black,
                   backgroundColor: Colors.white,
-                  side: const BorderSide(color: Colors.black),
-                  shape: const RoundedRectangleBorder(),
+                  minimumSize: const Size(64, 40),
                 ),
                 child: const Text('Review changes'),
               ),
@@ -316,10 +321,14 @@ class _TypingBubble extends StatelessWidget {
       child: Container(
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-        decoration: BoxDecoration(
-          color: Colors.grey.shade100,
-          border: Border.all(color: Colors.grey),
-          borderRadius: BorderRadius.circular(4),
+        decoration: const BoxDecoration(
+          color: AppColors.field,
+          borderRadius: BorderRadius.only(
+            topLeft: Radius.circular(radius),
+            topRight: Radius.circular(radius),
+            bottomLeft: Radius.circular(4),
+            bottomRight: Radius.circular(radius),
+          ),
         ),
         child: const TypingDots(),
       ),
@@ -337,7 +346,8 @@ class _Composer extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: Colors.white,
-      elevation: 8,
+      // a thin line on top instead of a shadow
+      shape: const Border(top: BorderSide(color: AppColors.line)),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
         child: Row(
@@ -352,9 +362,6 @@ class _Composer extends StatelessWidget {
                 maxLines: null,
                 decoration: const InputDecoration(
                   hintText: 'Type a message...',
-                  border: OutlineInputBorder(),
-                  contentPadding:
-                      EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 ),
               ),
             ),
@@ -362,13 +369,9 @@ class _Composer extends StatelessWidget {
             FilledButton(
               onPressed: onSend,
               style: FilledButton.styleFrom(
-                backgroundColor: Colors.black,
-                foregroundColor: Colors.white,
-                shape: const RoundedRectangleBorder(),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 14,
-                ),
+                // same height as the text field next to it
+                minimumSize: const Size(0, 52),
+                padding: const EdgeInsets.symmetric(horizontal: 18),
               ),
               child: const Text('Send'),
             ),
@@ -472,7 +475,7 @@ class _ChangePreviewScreenState extends State<ChangePreviewScreen> {
                         text: '${_plan.skipped} '
                             '${_plan.skipped == 1 ? 'change' : 'changes'}'
                             ' left out',
-                        color: Colors.red.shade700,
+                        color: AppColors.red,
                       ),
                     ),
                     const SizedBox(height: 14),
@@ -480,7 +483,9 @@ class _ChangePreviewScreenState extends State<ChangePreviewScreen> {
                   Text(
                     _summary(_plan.changes),
                     style: const TextStyle(
-                        fontSize: 22, fontWeight: FontWeight.w600),
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.4),
                   ),
                   const SizedBox(height: 14),
                   const _Legend(),
@@ -500,13 +505,6 @@ class _ChangePreviewScreenState extends State<ChangePreviewScreen> {
                     selected: {_tab},
                     onSelectionChanged: (selection) =>
                         setState(() => _tab = selection.first),
-                    style: SegmentedButton.styleFrom(
-                      selectedBackgroundColor: Colors.black,
-                      selectedForegroundColor: Colors.white,
-                      foregroundColor: Colors.black,
-                      side: const BorderSide(color: Colors.black),
-                      shape: const RoundedRectangleBorder(),
-                    ),
                   ),
                   const SizedBox(height: 16),
                   if (_tab == PreviewTab.calendar)
@@ -525,12 +523,12 @@ class _ChangePreviewScreenState extends State<ChangePreviewScreen> {
                   if (_plan != widget.plan) ...[
                     const SizedBox(height: 10),
                     Text(_plan.reply,
-                        style: const TextStyle(color: Colors.black54)),
+                        style: const TextStyle(color: AppColors.grey)),
                   ],
                   if (_errorMessage != null) ...[
                     const SizedBox(height: 10),
                     Text(_errorMessage!,
-                        style: TextStyle(color: Colors.red.shade700)),
+                        style: const TextStyle(color: AppColors.red)),
                   ],
                 ],
               ),
@@ -542,11 +540,6 @@ class _ChangePreviewScreenState extends State<ChangePreviewScreen> {
                   Expanded(
                     child: FilledButton(
                       onPressed: () => _finish(true),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: Colors.black,
-                        foregroundColor: Colors.white,
-                        shape: const RoundedRectangleBorder(),
-                      ),
                       child: const Text('Accept changes'),
                     ),
                   ),
@@ -554,11 +547,6 @@ class _ChangePreviewScreenState extends State<ChangePreviewScreen> {
                   Expanded(
                     child: OutlinedButton(
                       onPressed: () => _finish(false),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.black,
-                        side: const BorderSide(color: Colors.black),
-                        shape: const RoundedRectangleBorder(),
-                      ),
                       child: const Text('Reject changes'),
                     ),
                   ),
@@ -581,9 +569,9 @@ class _Legend extends StatelessWidget {
       spacing: 14,
       runSpacing: 8,
       children: const [
-        _LegendItem(label: 'Added', color: Color(0xff2e7d32)),
-        _LegendItem(label: 'Adjusted', color: Color(0xff1565c0)),
-        _LegendItem(label: 'Deleted', color: Color(0xffc62828)),
+        _LegendItem(label: 'Added', color: AppColors.ink),
+        _LegendItem(label: 'Adjusted', color: AppColors.darkGrey),
+        _LegendItem(label: 'Deleted', color: AppColors.red),
       ],
     );
   }
@@ -600,9 +588,16 @@ class _LegendItem extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(width: 10, height: 10, color: color),
-        const SizedBox(width: 5),
-        Text(label),
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(3),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text(label, style: const TextStyle(fontSize: 13, color: AppColors.grey)),
       ],
     );
   }
@@ -772,8 +767,12 @@ class _WeekPreviewState extends State<_WeekPreview>
       children: [
         const Text(
           'PREVIEW',
-          style:
-              TextStyle(fontSize: 11, letterSpacing: 1.2, color: Colors.grey),
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w500,
+            letterSpacing: 0.8,
+            color: AppColors.grey,
+          ),
         ),
         const SizedBox(height: 8),
         Row(
@@ -809,7 +808,10 @@ class _WeekPreviewState extends State<_WeekPreview>
                         top: i * _hourHeight,
                         child: Text(
                           '${twoDigits(firstHour + i)}:00',
-                          style: const TextStyle(fontSize: 10),
+                          style: const TextStyle(
+                            fontSize: 10,
+                            color: AppColors.grey,
+                          ),
                         ),
                       ),
                   ],
@@ -824,10 +826,7 @@ class _WeekPreviewState extends State<_WeekPreview>
                           top: i * _hourHeight,
                           left: 0,
                           right: 0,
-                          child: Divider(
-                            height: 1,
-                            color: Colors.grey.shade300,
-                          ),
+                          child: const Divider(height: 1),
                         ),
                       // the outlines of the old times go under everything,
                       // and the changed blocks last so they are on top
@@ -914,13 +913,13 @@ class _PreviewEvent extends StatelessWidget {
   Color get _color {
     switch (block.type) {
       case _PreviewEventType.added:
-        return const Color(0xff2e7d32);
+        return AppColors.ink;
       case _PreviewEventType.adjusted:
-        return const Color(0xff1565c0);
+        return AppColors.darkGrey;
       case _PreviewEventType.deleted:
-        return const Color(0xffc62828);
+        return AppColors.red;
       case _PreviewEventType.neutral:
-        return Colors.grey;
+        return AppColors.grey;
     }
   }
 
@@ -967,6 +966,7 @@ class _PreviewEvent extends StatelessWidget {
               margin: const EdgeInsets.symmetric(horizontal: 2),
               decoration: BoxDecoration(
                 border: Border.all(color: _color.withValues(alpha: .45)),
+                borderRadius: BorderRadius.circular(smallRadius),
               ),
             ),
           ),
@@ -1019,9 +1019,15 @@ class _PreviewEvent extends StatelessWidget {
       decoration: BoxDecoration(
         // solid colors, so nothing shows through from behind
         color: block.type == _PreviewEventType.neutral
-            ? Colors.grey.shade100
+            ? AppColors.field
             : Color.alphaBlend(_color.withValues(alpha: .12), Colors.white),
-        border: Border.all(color: _color, width: 1.5),
+        border: Border.all(
+          color: block.type == _PreviewEventType.neutral
+              ? AppColors.line
+              : _color,
+          width: 1.5,
+        ),
+        borderRadius: BorderRadius.circular(smallRadius),
         boxShadow: [
           if (lift > 0)
             BoxShadow(
@@ -1071,20 +1077,20 @@ class _ChangesList extends StatelessWidget {
                 label: 'ADDED',
                 title: change.title,
                 details: _timeRange(change.start!, change.end!),
-                color: const Color(0xff2e7d32),
+                color: AppColors.ink,
               ),
             ChangeType.move => _ChangeCard(
                 label: 'ADJUSTED',
                 title: change.title,
                 details: '${_timeRange(change.event!.start, change.event!.end)}'
                     ' → ${_timeRange(change.start!, change.end!)}',
-                color: const Color(0xff1565c0),
+                color: AppColors.ink,
               ),
             ChangeType.delete => _ChangeCard(
                 label: 'DELETED',
                 title: change.title,
                 details: _timeRange(change.event!.start, change.event!.end),
-                color: const Color(0xffc62828),
+                color: AppColors.red,
               ),
           },
       ],
@@ -1107,23 +1113,26 @@ class _ChangeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // the card gets its thin grey border and corners from the theme
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        side: BorderSide(color: color),
-        borderRadius: BorderRadius.circular(4),
-      ),
       child: ListTile(
-        leading: Container(width: 4, color: color),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: Text(details),
-        trailing: Text(
-          label,
-          style: TextStyle(
-            color: color,
-            fontSize: 11,
-            fontWeight: FontWeight.bold,
+        subtitle: Text(details, style: const TextStyle(color: AppColors.grey)),
+        trailing: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+          decoration: BoxDecoration(
+            color: AppColors.field,
+            borderRadius: BorderRadius.circular(4),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              color: color,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.4,
+            ),
           ),
         ),
       ),
@@ -1162,9 +1171,6 @@ class _FurtherChanges extends StatelessWidget {
                 maxLines: null,
                 decoration: const InputDecoration(
                   hintText: 'Describe a further change...',
-                  border: OutlineInputBorder(),
-                  contentPadding:
-                      EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 ),
               ),
             ),
@@ -1172,13 +1178,7 @@ class _FurtherChanges extends StatelessWidget {
             OutlinedButton(
               onPressed: onPreview,
               style: OutlinedButton.styleFrom(
-                foregroundColor: Colors.black,
-                side: const BorderSide(color: Colors.black),
-                shape: const RoundedRectangleBorder(),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 14,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
               ),
               child: Text(loading ? 'Thinking...' : 'Preview changes'),
             ),
@@ -1200,15 +1200,15 @@ class _LabelChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: .08),
-        border: Border.all(color: color),
+        color: color == AppColors.red ? AppColors.redLight : AppColors.field,
+        borderRadius: BorderRadius.circular(4),
       ),
       child: Text(
         text.toUpperCase(),
         style: TextStyle(
           color: color,
           fontSize: 11,
-          fontWeight: FontWeight.bold,
+          fontWeight: FontWeight.w600,
           letterSpacing: .8,
         ),
       ),

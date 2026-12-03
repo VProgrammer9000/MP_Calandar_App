@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/app_settings.dart';
 import '../services/storage_service.dart';
+import '../theme/app_theme.dart';
 import '../utils/dates.dart';
 
 // Layout follows wireframe 1m. Every setting here is saved and changes how
@@ -23,7 +24,7 @@ class SettingsScreen extends StatelessWidget {
           builder: (context, settings, _) => ListView(
             children: [
               _buildHeader(context),
-              const Divider(height: 2, thickness: 2, color: Colors.black),
+              const Divider(height: 1),
               _buildSectionTitle('PROFILE'),
               _buildRow(
                 title: 'Your name',
@@ -57,8 +58,6 @@ class SettingsScreen extends StatelessWidget {
               _buildSectionTitle('ASSISTANT'),
               SwitchListTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-                activeThumbColor: Colors.white,
-                activeTrackColor: Colors.black,
                 title: const Text('Ask before changing my calendar'),
                 subtitle: const Text(
                   'Show the changes from the chat first. When off they are '
@@ -79,7 +78,7 @@ class SettingsScreen extends StatelessWidget {
                 padding: EdgeInsets.fromLTRB(20, 40, 20, 20),
                 child: Text(
                   'Settings are saved on this device.',
-                  style: TextStyle(fontSize: 12, color: Colors.grey),
+                  style: TextStyle(fontSize: 12, color: AppColors.grey),
                 ),
               ),
             ],
@@ -103,24 +102,24 @@ class SettingsScreen extends StatelessWidget {
                   'PREFERENCES',
                   style: TextStyle(
                     fontSize: 12,
-                    color: Colors.grey,
-                    letterSpacing: 1.2,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.grey,
+                    letterSpacing: 0.8,
                   ),
                 ),
                 SizedBox(height: 4),
                 Text(
                   'Settings',
-                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    fontSize: 30,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.6,
+                  ),
                 ),
               ],
             ),
           ),
           OutlinedButton(
-            style: OutlinedButton.styleFrom(
-              foregroundColor: Colors.black,
-              side: const BorderSide(color: Colors.grey, width: 2),
-              shape: const RoundedRectangleBorder(),
-            ),
             onPressed: () => Navigator.pop(context),
             child: const Text('Back'),
           ),
@@ -139,12 +138,13 @@ class SettingsScreen extends StatelessWidget {
             title,
             style: const TextStyle(
               fontSize: 12,
-              color: Colors.red,
-              letterSpacing: 1.2,
+              fontWeight: FontWeight.w500,
+              color: AppColors.grey,
+              letterSpacing: 0.8,
             ),
           ),
         ),
-        const Divider(height: 2, thickness: 2, color: Colors.black),
+        const Divider(height: 1),
       ],
     );
   }
@@ -158,12 +158,15 @@ class SettingsScreen extends StatelessWidget {
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 20),
       title: Text(title),
-      subtitle: Text(subtitle),
+      subtitle: Text(
+        subtitle,
+        style: const TextStyle(fontSize: 13, color: AppColors.grey),
+      ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(value, style: const TextStyle(color: Colors.grey)),
-          const Icon(Icons.chevron_right, color: Colors.grey),
+          Text(value, style: const TextStyle(color: AppColors.grey)),
+          const Icon(Icons.chevron_right, color: AppColors.grey),
         ],
       ),
       onTap: onTap,
@@ -259,7 +262,7 @@ class SettingsScreen extends StatelessWidget {
                 for (final option in options)
                   RadioListTile<T>(
                     value: option,
-                    activeColor: Colors.black,
+                    activeColor: AppColors.ink,
                     title: Text(label(option)),
                   ),
               ],

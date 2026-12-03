@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
 import '../utils/dates.dart';
 
 // Row of choice chips MON-SUN for the week of the selected day
@@ -41,8 +42,8 @@ class WeekDayStrip extends StatelessWidget {
                 bottom: 0,
                 child: Container(
                   decoration: BoxDecoration(
-                    color: Colors.black,
-                    borderRadius: BorderRadius.circular(4),
+                    color: AppColors.ink,
+                    borderRadius: BorderRadius.circular(8),
                   ),
                 ),
               ),
@@ -73,7 +74,7 @@ class WeekDayStrip extends StatelessWidget {
                           pressElevation: 0,
                           side: BorderSide.none,
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(4),
+                            borderRadius: BorderRadius.circular(8),
                           ),
                           padding: const EdgeInsets.symmetric(vertical: 6),
                           labelPadding: EdgeInsets.zero,
@@ -82,7 +83,7 @@ class WeekDayStrip extends StatelessWidget {
                           label: AnimatedDefaultTextStyle(
                             duration: const Duration(milliseconds: 250),
                             style: TextStyle(
-                              color: selected ? Colors.white : Colors.black54,
+                              color: selected ? Colors.white : AppColors.grey,
                             ),
                             child: SizedBox(
                               width: double.infinity,
@@ -92,12 +93,18 @@ class WeekDayStrip extends StatelessWidget {
                                     weekdayNames[i]
                                         .substring(0, 3)
                                         .toUpperCase(),
-                                    style: const TextStyle(fontSize: 11),
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w500,
+                                    ),
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
                                     '${day.day}',
-                                    style: const TextStyle(fontSize: 15),
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
                                 ],
                               ),

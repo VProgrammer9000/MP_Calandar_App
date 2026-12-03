@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
+
 // Layout follows wireframe 1n. All calendars are placeholders for now.
 class ImportExportScreen extends StatelessWidget {
   const ImportExportScreen({super.key});
@@ -23,27 +25,24 @@ class ImportExportScreen extends StatelessWidget {
                           'CALENDAR DATA',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Colors.grey,
-                            letterSpacing: 1.2,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.grey,
+                            letterSpacing: 0.8,
                           ),
                         ),
                         SizedBox(height: 4),
                         Text(
                           'Import & export',
                           style: TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.bold,
+                            fontSize: 30,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.6,
                           ),
                         ),
                       ],
                     ),
                   ),
                   OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.black,
-                      side: const BorderSide(color: Colors.grey, width: 2),
-                      shape: const RoundedRectangleBorder(),
-                    ),
                     onPressed: () {
                       Navigator.pop(context);
                     },
@@ -52,27 +51,27 @@ class ImportExportScreen extends StatelessWidget {
                 ],
               ),
             ),
-            const Divider(height: 2, thickness: 2, color: Colors.black),
+            const Divider(height: 1),
             _buildSectionTitle('CONNECTED'),
             _buildCalendarRow(
               'University timetable',
               'Synced 5 min ago',
               'live',
-              Colors.black,
+              AppColors.ink,
             ),
             const Divider(height: 1),
             _buildCalendarRow(
               'Work shifts (.ics)',
               'Imported Sep 28',
               'manual',
-              Colors.grey.shade600,
+              AppColors.grey,
             ),
             const Divider(height: 1),
             _buildCalendarRow(
               'Google Calendar',
               'Not connected',
               'connect',
-              Colors.grey.shade300,
+              AppColors.lightGrey,
             ),
             const Divider(height: 1),
             _buildSectionTitle('IMPORT'),
@@ -81,8 +80,8 @@ class ImportExportScreen extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade100,
-                  border: Border.all(color: Colors.grey.shade400, width: 2),
+                  color: AppColors.field,
+                  borderRadius: BorderRadius.circular(radius),
                 ),
                 child: const Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -92,7 +91,7 @@ class ImportExportScreen extends StatelessWidget {
                     SizedBox(height: 4),
                     Text(
                       'Events are added to your calendar',
-                      style: TextStyle(color: Colors.grey),
+                      style: TextStyle(color: AppColors.grey),
                     ),
                   ],
                 ),
@@ -126,7 +125,7 @@ class ImportExportScreen extends StatelessWidget {
               padding: EdgeInsets.all(20),
               child: Text(
                 'Exports the visible range',
-                style: TextStyle(fontSize: 12, color: Colors.grey),
+                style: TextStyle(fontSize: 12, color: AppColors.grey),
               ),
             ),
           ],
@@ -136,10 +135,8 @@ class ImportExportScreen extends StatelessWidget {
   }
 
   ButtonStyle _buttonStyle() {
+    // color, border and corners come from the theme
     return OutlinedButton.styleFrom(
-      foregroundColor: Colors.black,
-      side: const BorderSide(color: Colors.black, width: 2),
-      shape: const RoundedRectangleBorder(),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       alignment: Alignment.centerLeft,
     );
@@ -152,8 +149,9 @@ class ImportExportScreen extends StatelessWidget {
         title,
         style: const TextStyle(
           fontSize: 12,
-          color: Colors.red,
-          letterSpacing: 1.2,
+          fontWeight: FontWeight.w500,
+          color: AppColors.grey,
+          letterSpacing: 0.8,
         ),
       ),
     );
@@ -167,10 +165,17 @@ class ImportExportScreen extends StatelessWidget {
   ) {
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-      leading: Container(width: 4, height: 40, color: color),
-      title: Text(name),
-      subtitle: Text(status, style: const TextStyle(color: Colors.grey)),
-      trailing: Text(action, style: const TextStyle(color: Colors.grey)),
+      leading: Container(
+        width: 4,
+        height: 40,
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(2),
+        ),
+      ),
+      title: Text(name, style: const TextStyle(fontWeight: FontWeight.w500)),
+      subtitle: Text(status, style: const TextStyle(color: AppColors.grey)),
+      trailing: Text(action, style: const TextStyle(color: AppColors.grey)),
       onTap: () {
         // TODO: manage this calendar
       },

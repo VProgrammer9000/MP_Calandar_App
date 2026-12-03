@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/sample_data.dart';
 import '../models/calendar_event.dart';
 import '../services/storage_service.dart';
+import '../theme/app_theme.dart';
 import '../utils/dates.dart';
 import '../widgets/calendar_pager.dart';
 import '../widgets/day_timeline.dart';
@@ -163,7 +164,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _buildHeader(),
-            const Divider(height: 1, thickness: 2, color: Colors.black),
             _buildViewSwitcher(),
             if (_rescheduleMessage != null)
               _buildRescheduleBanner(_rescheduleMessage!),
@@ -193,9 +193,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
         ),
       ),
       floatingActionButton: FloatingActionButton(
-        backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
-        shape: const RoundedRectangleBorder(),
         onPressed: _openAddTask,
         child: const Icon(Icons.add),
       ),
@@ -340,15 +337,21 @@ class _CalendarScreenState extends State<CalendarScreen> {
             direction: _direction,
             style: const TextStyle(
               fontSize: 12,
-              letterSpacing: 1,
-              color: Colors.black54,
+              fontWeight: FontWeight.w500,
+              letterSpacing: 0.8,
+              color: AppColors.grey,
             ),
           ),
           const SizedBox(height: 4),
           SlidingText(
             _headerTitle(),
             direction: _direction,
-            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w500),
+            style: const TextStyle(
+              fontSize: 30,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.6,
+              color: AppColors.ink,
+            ),
           ),
         ],
       ),
@@ -372,19 +375,38 @@ class _CalendarScreenState extends State<CalendarScreen> {
               _setView(selection.first);
             },
             style: SegmentedButton.styleFrom(
-              selectedBackgroundColor: Colors.black,
-              selectedForegroundColor: Colors.white,
-              foregroundColor: Colors.black,
-              side: const BorderSide(color: Colors.black),
-              shape: const RoundedRectangleBorder(),
               visualDensity: VisualDensity.compact,
             ),
           ),
-          const Spacer(),
-          IconButton(
-            tooltip: 'Today',
-            icon: const Icon(Icons.today_outlined),
-            onPressed: () => _goToDay(_today),
+          // only shown after moving away from today, it keeps its space so
+          // the row does not jump. Shrinks if the screen is very narrow
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: AnimatedOpacity(
+                  opacity: isSameDay(_selectedDay, _today) ? 0 : 1,
+                  duration: const Duration(milliseconds: 200),
+                  child: IgnorePointer(
+                    ignoring: isSameDay(_selectedDay, _today),
+                    child: TextButton(
+                      // small so it fits next to the view switch on narrow phones
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(0, 40),
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        textStyle: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      onPressed: () => _goToDay(_today),
+                      child: const Text('Today'),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
         ],
       ),

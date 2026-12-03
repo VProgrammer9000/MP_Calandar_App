@@ -45,6 +45,13 @@ const llmFallbackModels = [
   'google/gemma-4-31b-it:free',
   'openrouter/free',
 ];
+// For photos. openrouter/free can pick a model that only reads text, so only
+// free models that can read images are used here.
+const llmImageModels = [
+  'google/gemma-4-26b-a4b-it:free',
+  'google/gemma-4-31b-it:free',
+  'nvidia/nemotron-3.5-super-vl:free',
+];
 
 // Has a message that is ok to show to the user
 class LlmException implements Exception {
@@ -71,10 +78,13 @@ bool _isBusyUpstream(http.Response response) {
 }
 
 // Sends the messages to the LLM and gives back the text of its answer.
+// The content of a message is a string, or a list of parts when it has a
+// photo. models is the list to try in order, the normal ones if not given.
 // A client and keys can be passed in so the tests don't call the real API.
 Future<String> askLlm(
-  List<Map<String, String>> messages, {
+  List<Map<String, dynamic>> messages, {
   bool wantJson = false,
+  List<String>? models,
   http.Client? client,
   List<String>? keys,
 }) async {
@@ -87,9 +97,10 @@ Future<String> askLlm(
       allKeys.isEmpty ? [''] : allKeys.where((key) => !_isUsedUp(key)).toList();
   if (keysToTry.isEmpty) throw _allUsedUp();
 
+  final modelsToTry = models ?? [llmModel, ...llmFallbackModels];
   final body = <String, dynamic>{
-    'model': llmModel,
-    'models': [llmModel, ...llmFallbackModels],
+    'model': modelsToTry.first,
+    'models': modelsToTry,
     'messages': messages,
     'temperature': 0.2,
   };
@@ -191,15 +202,24 @@ Future<TaskDraft> readTaskFromPrompt(
 }
 
 String buildReadTaskPrompt(DateTime now) {
-  final weekday = weekdayNames[now.weekday - 1];
-  final today = '${now.year}-${twoDigits(now.month)}-${twoDigits(now.day)}';
-  final labels = defaultLabels.map((label) => label.name).join(', ');
-
   return '''
 You read a task that a user wrote for their calendar app.
-Today is $weekday $today and the time is ${formatTime(now)}.
+${_todayLine(now)}
 
 Respond only with JSON with exactly these keys:
+${_taskRules()}''';
+}
+
+String _todayLine(DateTime now) {
+  final weekday = weekdayNames[now.weekday - 1];
+  final today = '${now.year}-${twoDigits(now.month)}-${twoDigits(now.day)}';
+  return 'Today is $weekday $today and the time is ${formatTime(now)}.';
+}
+
+// The keys of one task and how to fill them in, used for text and photos
+String _taskRules() {
+  final labels = defaultLabels.map((label) => label.name).join(', ');
+  return '''
 - "title": short name of the task, as a string
 - "description": optional details, as a string or null
 - "location": optional location, as a string or null
@@ -221,5 +241,76 @@ Rules:
   is not said, so split_minutes is 60 and length_minutes is 180.
 - If the task is at an exact time, put that time in earliest_start.
 - Missing optional fields must be null (or an empty string for description).
+''';
+}
+
+// Most tasks taken from one photo, so a long page doesn't fill the list
+const maxTasksFromPhoto = 20;
+
+// Asks the LLM to find the tasks in a photo, like a to-do list, an
+// assignment sheet or a whiteboard. Gives back an empty list if there are
+// none. The photo is sent as a jpeg.
+Future<List<TaskDraft>> readTasksFromImage(
+  Uint8List jpeg, {
+  DateTime? now,
+  http.Client? client,
+}) async {
+  final answer = await askLlm(
+    [
+      {'role': 'system', 'content': buildReadImagePrompt(now ?? DateTime.now())},
+      {
+        'role': 'user',
+        'content': [
+          {'type': 'text', 'text': 'Find the tasks in this photo.'},
+          {
+            'type': 'image_url',
+            'image_url': {
+              'url': 'data:image/jpeg;base64,${base64Encode(jpeg)}',
+            },
+          },
+        ],
+      },
+    ],
+    wantJson: true,
+    models: llmImageModels,
+    client: client,
+  );
+
+  final List list;
+  try {
+    // some models put text around the JSON even if we ask them not to
+    final json =
+        answer.substring(answer.indexOf('{'), answer.lastIndexOf('}') + 1);
+    list = jsonDecode(json)['tasks'] as List;
+  } catch (e) {
+    throw LlmException('Could not read the photo. Try again.');
+  }
+
+  final tasks = <TaskDraft>[];
+  for (final item in list) {
+    try {
+      tasks.add(TaskDraft.fromJson(item as Map<String, dynamic>));
+    } catch (e) {
+      // a task without a title is left out, the rest are still shown
+      debugPrint('Left out a task from the photo: $item ($e)');
+    }
+    if (tasks.length == maxTasksFromPhoto) break;
+  }
+  return tasks;
+}
+
+String buildReadImagePrompt(DateTime now) {
+  return '''
+You read a photo that a user took for their calendar app, like a to-do list,
+an assignment sheet, a whiteboard or a note. Find every task in it.
+${_todayLine(now)}
+
+Respond only with JSON like {"tasks": [...]}. Use an empty list if the photo
+has no tasks in it. Each task has exactly these keys:
+${_taskRules()}
+More rules for photos:
+- One task per item on a list. Don't add tasks that are not in the photo.
+- Keep the titles in the language they are written in.
+- Ticked off or crossed out items are done, leave them out.
 ''';
 }

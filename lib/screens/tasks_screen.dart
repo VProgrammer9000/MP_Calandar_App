@@ -54,20 +54,27 @@ class _TasksScreenState extends State<TasksScreen> {
   }
 
   Future<void> openAddTask() async {
-    // the form gives back a TaskDraft when the user taps "Schedule it"
-    final draft = await Navigator.push(
+    // the form gives back a TaskDraft when the user taps "Schedule it",
+    // the photo page a list of the tasks the user picked
+    final result = await Navigator.push(
       context,
       MaterialPageRoute(builder: (context) => const AddTaskScreen()),
     );
-    if (draft is TaskDraft) {
-      final task = Task.fromDraft(draft);
-      setState(() {
-        myTasks.insert(0, task);
-        appearingTasks.add(task);
-      });
-      saveData();
-      forgetAppearing(task);
-    }
+    final drafts = switch (result) {
+      TaskDraft draft => [draft],
+      List<TaskDraft> list => list,
+      _ => <TaskDraft>[],
+    };
+    if (drafts.isEmpty) return;
+
+    final tasks = drafts.map(Task.fromDraft).toList();
+    setState(() {
+      // the first one ends up at the top, in the order of the photo
+      myTasks.insertAll(0, tasks);
+      appearingTasks.addAll(tasks);
+    });
+    saveData();
+    tasks.forEach(forgetAppearing);
   }
 
   // after the fade in the task is a normal row again, so it doesn't fade in

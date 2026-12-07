@@ -25,6 +25,8 @@ List<Task> sampleTasks() {
       priority: Priority.high,
     ),
     Task(
+      // already in the calendar, see sampleEvents
+      id: 'sample-reading',
       title: 'Read chapter 5 for Algorithms',
       description: 'Dynamic programming',
       label: 'University',
@@ -32,11 +34,14 @@ List<Task> sampleTasks() {
       deadline: addDays(today, 5),
     ),
     Task(
+      // a fixed task has a start time, its block is in sampleEvents
+      id: 'sample-shift',
       title: 'Shift at the cafe',
-      description: 'Saturday morning',
+      description: 'Morning shift',
       label: 'Work',
       fixed: true,
       minutes: 360,
+      earliestStart: addDays(today, 6).add(const Duration(hours: 8)),
     ),
     Task(
       title: 'Prepare slides for team meeting',
@@ -72,9 +77,11 @@ List<CalendarEvent> sampleEvents() {
       {bool fixed = false,
       String? label,
       Priority priority = Priority.normal,
-      int window = 2}) {
+      int window = 2,
+      String? taskId}) {
     final date = addDays(today, day);
     return CalendarEvent(
+      taskId: taskId,
       title: title,
       start: date.add(Duration(minutes: (start * 60).round())),
       end: date.add(Duration(minutes: (end * 60).round())),
@@ -96,10 +103,13 @@ List<CalendarEvent> sampleEvents() {
     event('Algorithms class', 1, 10, 12, fixed: true, label: 'University'),
     event('Team meeting', 1, 15, 16, fixed: true, label: 'Work'),
     event('Morning run', 2, 8, 9, label: 'Health', priority: Priority.low),
-    event('Read chapter 5', 2, 16, 18, label: 'University', window: 3),
+    // the blocks of the sample tasks with the same id
+    event('Read chapter 5 for Algorithms', 2, 16, 18,
+        label: 'University', window: 3, taskId: 'sample-reading'),
     event('Dinner with friends', 3, 19, 21, fixed: true, label: 'Personal'),
     event('Grocery shopping', 5, 11, 12, label: 'Personal', window: 1),
-    event('Shift at the cafe', 6, 8, 14, fixed: true, label: 'Work'),
+    event('Shift at the cafe', 6, 8, 14,
+        fixed: true, label: 'Work', taskId: 'sample-shift'),
     event('Project deadline', 9, 10, 11,
         fixed: true, label: 'University', priority: Priority.high),
     event('Dentist', 14, 15, 15.5, fixed: true, label: 'Health'),

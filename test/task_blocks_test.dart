@@ -28,7 +28,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: TasksScreen()));
   }
 
-  testWidgets('a task added with the form is put in the calendar',
+  testWidgets('a task added on the task list waits for the plan button',
       (tester) async {
     await openTasks(tester);
 
@@ -42,8 +42,8 @@ void main() {
     await tester.pumpAndSettle();
 
     final task = myTasks.firstWhere((task) => task.title == 'Write essay');
-    expect(blocksOf(task), isNotEmpty);
-    expect(plannedMinutes(task), task.minutes);
+    expect(blocksOf(task), isEmpty);
+    expect(find.widgetWithText(OutlinedButton, 'Plan'), findsWidgets);
   });
 
   testWidgets('an unplanned task says so, and its plan button plans it',
@@ -122,5 +122,24 @@ void main() {
     expect(find.textContaining('in the calendar'), findsOneWidget);
     expect(find.textContaining('fully fit'),
         someDontFit ? findsOneWidget : findsNothing);
+  });
+
+  testWidgets('editing a task that is not planned keeps it unplanned',
+      (tester) async {
+    await openTasks(tester);
+    final task = myTasks.firstWhere((task) => !task.done);
+    expect(blocksOf(task), isEmpty);
+
+    await tester.longPress(find.text(task.title));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextFormField, task.title),
+      'Renamed task',
+    );
+    await tester.ensureVisible(find.text('Save changes'));
+    await tester.tap(find.text('Save changes'));
+    await tester.pumpAndSettle();
+
+    expect(blocksOf(myTasks.firstWhere((t) => t.id == task.id)), isEmpty);
   });
 }

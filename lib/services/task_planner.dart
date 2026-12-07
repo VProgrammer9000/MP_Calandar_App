@@ -48,8 +48,10 @@ List<CalendarEvent> planTask(Task task) {
 }
 
 // After the task was edited: blocks that haven't started yet are planned
-// again with the new title, length, deadline and so on
+// again with the new title, length, deadline and so on. A task that wasn't
+// planned stays that way, the user plans it with the plan button.
 void replanTask(Task task) {
+  if (blocksOf(task).isEmpty) return;
   final now = DateTime.now();
   myEvents.removeWhere(
     (event) => event.taskId == task.id && event.start.isAfter(now),
@@ -66,9 +68,11 @@ List<CalendarEvent> removeBlocks(Task task) {
 }
 
 // What the add page gave back: one TaskDraft from the form or the text prompt,
-// or a list from the photo page. The tasks go at the top of the list and into
-// the calendar. The text prompt already put its blocks there.
-List<Task> addNewTasks(Object? result) {
+// or a list from the photo page. The tasks go at the top of the list.
+// They are only put in the calendar with plan, which the calendar page uses.
+// From the task list the user plans them with the plan buttons. The text
+// prompt already put the blocks the user picked there.
+List<Task> addNewTasks(Object? result, {bool plan = false}) {
   final drafts = switch (result) {
     TaskDraft draft => [draft],
     List<TaskDraft> list => list,
@@ -77,8 +81,10 @@ List<Task> addNewTasks(Object? result) {
   final tasks = drafts.map(Task.fromDraft).toList();
   // the first one ends up at the top, in the order of the photo
   myTasks.insertAll(0, tasks);
-  for (final task in tasks) {
-    if (blocksOf(task).isEmpty) planTask(task);
+  if (plan) {
+    for (final task in tasks) {
+      if (blocksOf(task).isEmpty) planTask(task);
+    }
   }
   return tasks;
 }

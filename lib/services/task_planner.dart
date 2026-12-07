@@ -67,6 +67,17 @@ List<CalendarEvent> removeBlocks(Task task) {
   return blocks;
 }
 
+// Shown after adding from the calendar when a new task did not fit anywhere,
+// null when all of them got time in the calendar
+String? notPlannedMessage(List<Task> tasks) {
+  final notPlanned = tasks.where((task) => blocksOf(task).isEmpty).length;
+  if (notPlanned == 0) return null;
+  if (tasks.length == 1) {
+    return 'No free time found, the task is in the list but not planned';
+  }
+  return '$notPlanned of ${tasks.length} tasks did not fit in the calendar';
+}
+
 // What the add page gave back: one TaskDraft from the form or the text prompt,
 // or a list from the photo page. The tasks go at the top of the list.
 // They are only put in the calendar with plan, which the calendar page uses.

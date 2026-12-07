@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/sample_data.dart';
 import '../models/calendar_event.dart';
+import '../models/task.dart';
 import '../services/storage_service.dart';
 import '../services/task_planner.dart';
 import '../theme/app_theme.dart';
@@ -94,8 +95,34 @@ class _CalendarScreenState extends State<CalendarScreen> {
   // TODO: load the user's events, sample events for now
   final List<CalendarEvent> _events = myEvents;
 
-  // TODO: filled in by the smart rescheduler, banner is hidden while null
-  String? _rescheduleMessage;
+  // open tasks that are not (fully) in the calendar yet, the banner on top
+  // offers to plan them
+  List<Task> _unplannedTasks() => myTasks
+      .where((task) => !task.done && plannedMinutes(task) < task.minutes)
+      .toList();
+
+  // the user closed the banner, it comes back after adding a new task
+  bool _hideBanner = false;
+
+  void _planUnplanned(List<Task> tasks) {
+    var blocks = 0;
+    var notFitting = 0;
+    setState(() {
+      for (final task in tasks) {
+        blocks += planTask(task).length;
+        if (plannedMinutes(task) < task.minutes) notFitting++;
+      }
+    });
+    saveData();
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(notFitting == 0
+          ? 'Planned $blocks ${blocks == 1 ? 'block' : 'blocks'}'
+          : 'Planned $blocks ${blocks == 1 ? 'block' : 'blocks'}, '
+              '$notFitting ${notFitting == 1 ? 'task does' : 'tasks do'} '
+              'not fit before the deadline'),
+    ));
+  }
 
   List<CalendarEvent> _eventsFor(DateTime day) =>
       _events.where((e) => isSameDay(e.start, day)).toList();
@@ -133,8 +160,17 @@ class _CalendarScreenState extends State<CalendarScreen> {
     if (!mounted) return;
     // the same as adding from the task list, so it shows up there too.
     // Added from the calendar, so it goes in the calendar right away
-    setState(() => addNewTasks(result, plan: true));
+    late final List<Task> tasks;
+    setState(() {
+      tasks = addNewTasks(result, plan: true);
+      _hideBanner = false;
+    });
     saveData();
+    final message = notPlannedMessage(tasks);
+    if (message != null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+    }
   }
 
   void _deleteEvent(CalendarEvent event) {
@@ -166,8 +202,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
           children: [
             _buildHeader(),
             _buildViewSwitcher(),
-            if (_rescheduleMessage != null)
-              _buildRescheduleBanner(_rescheduleMessage!),
+            if (!_hideBanner && _unplannedTasks().isNotEmpty)
+              _buildRescheduleBanner(_unplannedTasks()),
             Expanded(
               child: Listener(
                 onPointerDown: _onPointerDown,
@@ -414,28 +450,34 @@ class _CalendarScreenState extends State<CalendarScreen> {
     );
   }
 
-  Widget _buildRescheduleBanner(String message) {
+  Widget _buildRescheduleBanner(List<Task> tasks) {
+    final count = tasks.length;
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
-      decoration: BoxDecoration(
-        color: Colors.red.shade50,
-        border: Border(bottom: BorderSide(color: Colors.red.shade700)),
+      padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
+      decoration: const BoxDecoration(
+        color: AppColors.redLight,
+        border: Border(left: BorderSide(color: AppColors.red, width: 3)),
       ),
       child: Row(
         children: [
-          Container(width: 3, height: 36, color: Colors.red.shade700),
-          const SizedBox(width: 12),
           Expanded(
             child: Text(
-              message,
+              '$count ${count == 1 ? 'task is' : 'tasks are'} not in the '
+              'calendar yet',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
           ),
           TextButton(
-            style: TextButton.styleFrom(foregroundColor: Colors.red.shade700),
-            // TODO: open smart reschedule (1j)
-            onPressed: () {},
-            child: const Text('REVIEW'),
+            style: TextButton.styleFrom(foregroundColor: AppColors.red),
+            onPressed: () => _planUnplanned(tasks),
+            child: const Text('Plan now'),
+          ),
+          IconButton(
+            tooltip: 'Hide',
+            icon: const Icon(Icons.close, size: 18, color: AppColors.grey),
+            onPressed: () => setState(() => _hideBanner = true),
           ),
         ],
       ),

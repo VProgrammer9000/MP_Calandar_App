@@ -5,7 +5,6 @@ import '../services/account_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/dates.dart';
 import 'chat_screen.dart';
-import 'import_export_screen.dart';
 import 'labels_screen.dart';
 import 'login_screen.dart';
 import 'settings_screen.dart';
@@ -59,18 +58,6 @@ class ProfileScreen extends StatelessWidget {
                 Navigator.push(
                   context,
                   MaterialPageRoute(builder: (context) => const LabelsScreen()),
-                );
-              },
-            ),
-            const Divider(height: 1),
-            _buildMenuRow(
-              title: 'Import & export',
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const ImportExportScreen(),
-                  ),
                 );
               },
             ),

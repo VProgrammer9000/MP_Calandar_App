@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/sample_data.dart';
 import '../models/calendar_event.dart';
 import '../services/storage_service.dart';
+import '../services/task_planner.dart';
 import '../theme/app_theme.dart';
 import '../utils/dates.dart';
 import '../widgets/calendar_pager.dart';
@@ -125,14 +126,13 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }
 
   Future<void> _openAddTask() async {
-    await Navigator.push(
+    final result = await Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => const AddTaskScreen(type: AddType.event),
-      ),
+      MaterialPageRoute(builder: (context) => const AddTaskScreen()),
     );
-    // The add screen updates myEvents in calendar mode.
-    setState(() {});
+    if (!mounted) return;
+    // the same as adding from the task list, so it shows up there too
+    setState(() => addNewTasks(result));
     saveData();
   }
 

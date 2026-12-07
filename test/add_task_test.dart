@@ -3,13 +3,24 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('add by prompt fills the field from an example', (tester) async {
+  testWidgets('opens on the form, then text prompt and photo',
+      (tester) async {
     tester.view.physicalSize = const Size(375, 812);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(const MaterialApp(home: AddTaskScreen()));
     expect(find.text('Add to my week'), findsOneWidget);
+    expect(find.text('earliest start'), findsOneWidget);
+
+    // the tabs are in this order
+    final form = tester.getCenter(find.text('Form')).dx;
+    final prompt = tester.getCenter(find.text('Text prompt')).dx;
+    final photo = tester.getCenter(find.text('Photo')).dx;
+    expect(form < prompt && prompt < photo, isTrue);
+
+    await tester.tap(find.text('Text prompt'));
+    await tester.pumpAndSettle();
     expect(find.text('Read it & find slots'), findsOneWidget);
 
     await tester.tap(find.text('Gym 3x this week'));
@@ -26,9 +37,6 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(const MaterialApp(home: AddTaskScreen()));
-    await tester.tap(find.text('Form'));
-    await tester.pumpAndSettle();
-    expect(find.text('earliest start'), findsOneWidget);
 
     await tester.dragUntilVisible(
       find.text('Add task'),
@@ -45,47 +53,40 @@ void main() {
     expect(find.text('Give it a title'), findsOneWidget);
   });
 
-  testWidgets('add event form needs a title too', (tester) async {
-    tester.view.physicalSize = const Size(375, 812);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-
-    await tester.pumpWidget(
-      const MaterialApp(home: AddTaskScreen(type: AddType.event)),
-    );
-    await tester.dragUntilVisible(
-      find.text('Add event'),
-      find.byType(SingleChildScrollView),
-      const Offset(0, -200),
-    );
-    await tester.tap(find.text('Add event'));
-    await tester.pumpAndSettle();
-
-    // the page stays open with the error
-    expect(find.byType(AddTaskScreen), findsOneWidget);
-    await tester.dragUntilVisible(
-      find.text('Give it a title'),
-      find.byType(SingleChildScrollView),
-      const Offset(0, 200),
-    );
-    expect(find.text('Give it a title'), findsOneWidget);
-  });
-
-  testWidgets('events open on the form and can switch to text prompt',
+  testWidgets('a fixed task asks for its start time instead of a deadline',
       (tester) async {
     tester.view.physicalSize = const Size(375, 812);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(
-      const MaterialApp(home: AddTaskScreen(type: AddType.event)),
+    await tester.pumpWidget(const MaterialApp(home: AddTaskScreen()));
+    await tester.enterText(find.byType(TextFormField).first, 'Meeting');
+    await tester.dragUntilVisible(
+      find.text('Fixed'),
+      find.byType(SingleChildScrollView),
+      const Offset(0, -200),
     );
-    expect(find.text('location'), findsOneWidget);
-    expect(find.text('Read it & find slots'), findsNothing);
-
-    await tester.tap(find.text('Text prompt'));
+    await tester.tap(find.text('Fixed'));
     await tester.pumpAndSettle();
-    expect(find.text('Read it & find slots'), findsOneWidget);
-    expect(find.text('Meeting tomorrow 10-11'), findsOneWidget);
+
+    expect(find.text('deadline'), findsNothing);
+    expect(find.text('split into'), findsNothing);
+
+    await tester.dragUntilVisible(
+      find.text('Add task'),
+      find.byType(SingleChildScrollView),
+      const Offset(0, -200),
+    );
+    await tester.tap(find.text('Add task'));
+    await tester.pumpAndSettle();
+
+    // it stays open until a start is picked
+    expect(find.byType(AddTaskScreen), findsOneWidget);
+    await tester.dragUntilVisible(
+      find.text('Pick when it is'),
+      find.byType(SingleChildScrollView),
+      const Offset(0, 200),
+    );
+    expect(find.text('start'), findsOneWidget);
   });
 }

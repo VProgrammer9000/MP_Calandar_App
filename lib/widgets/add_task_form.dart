@@ -55,15 +55,15 @@ class _AddTaskFormState extends State<AddTaskForm> {
         '${task.minutes / 60}'.replaceAll(RegExp(r'\.0$'), '');
     _earliestStart = task.earliestStart;
     _deadline = task.deadline;
+    _fixed = task.fixed;
     if (_earliestStart != null) {
-      _startController.text = formatShortDate(_earliestStart!);
+      _startController.text = _formatStart(_earliestStart!);
     }
     if (_deadline != null) {
       _deadlineController.text = formatShortDate(_deadline!);
     }
     _splitInto = task.splitInto;
     _label = task.label;
-    _fixed = task.fixed;
     _priority = task.priority;
   }
 
@@ -88,10 +88,36 @@ class _AddTaskFormState extends State<AddTaskForm> {
       firstDate: today,
       lastDate: addDays(today, 365 * 2),
     );
-    if (picked == null) return;
+    if (picked == null || !mounted) return;
+    var start = picked;
+    // a fixed task happens at an exact time, so the time is picked too
+    if (_fixed) {
+      final time = await showTimePicker(
+        context: context,
+        initialTime: _earliestStart != null
+            ? TimeOfDay.fromDateTime(_earliestStart!)
+            : const TimeOfDay(hour: 9, minute: 0),
+      );
+      if (time == null) return;
+      start = DateTime(
+          picked.year, picked.month, picked.day, time.hour, time.minute);
+    }
     setState(() {
-      _earliestStart = picked;
-      _startController.text = formatShortDate(picked);
+      _earliestStart = start;
+      _startController.text = _formatStart(start);
+    });
+  }
+
+  String _formatStart(DateTime start) => _fixed
+      ? '${formatShortDate(start)} ${formatTime(start)}'
+      : formatShortDate(start);
+
+  // the start changes meaning with the type, so it is picked again
+  void _setFixed(bool fixed) {
+    setState(() {
+      _fixed = fixed;
+      _earliestStart = null;
+      _startController.clear();
     });
   }
 
@@ -128,9 +154,10 @@ class _AddTaskFormState extends State<AddTaskForm> {
           ? null
           : _locationController.text.trim(),
       earliestStart: _earliestStart,
-      deadline: _deadline,
+      // a fixed task is one block at its start time
+      deadline: _fixed ? null : _deadline,
       length: _parseLength(_lengthController.text),
-      splitInto: _splitInto,
+      splitInto: _fixed ? null : _splitInto,
       label: _label,
       fixed: _fixed,
       priority: _priority,
@@ -180,7 +207,7 @@ class _AddTaskFormState extends State<AddTaskForm> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _fieldLabel('earliest start'),
+                      _fieldLabel(_fixed ? 'start' : 'earliest start'),
                       TextFormField(
                         controller: _startController,
                         readOnly: true,
@@ -189,33 +216,37 @@ class _AddTaskFormState extends State<AddTaskForm> {
                           suffixIcon:
                               const Icon(Icons.event_outlined, size: 18),
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _fieldLabel('deadline'),
-                      TextFormField(
-                        controller: _deadlineController,
-                        readOnly: true,
-                        onTap: _pickDeadline,
-                        decoration: _inputDecoration(
-                          suffixIcon:
-                              const Icon(Icons.event_outlined, size: 18),
-                        ),
-                        validator: (_) => _deadline != null &&
-                                _earliestStart != null &&
-                                _deadline!.isBefore(_earliestStart!)
-                            ? 'Before the start'
+                        validator: (_) => _fixed && _earliestStart == null
+                            ? 'Pick when it is'
                             : null,
                       ),
                     ],
                   ),
                 ),
+                if (!_fixed) const SizedBox(width: 12),
+                if (!_fixed)
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _fieldLabel('deadline'),
+                        TextFormField(
+                          controller: _deadlineController,
+                          readOnly: true,
+                          onTap: _pickDeadline,
+                          decoration: _inputDecoration(
+                            suffixIcon:
+                                const Icon(Icons.event_outlined, size: 18),
+                          ),
+                          validator: (_) => _deadline != null &&
+                                  _earliestStart != null &&
+                                  _deadline!.isBefore(_earliestStart!)
+                              ? 'Before the start'
+                              : null,
+                        ),
+                      ],
+                    ),
+                  ),
               ],
             ),
             const SizedBox(height: 16),
@@ -245,33 +276,34 @@ class _AddTaskFormState extends State<AddTaskForm> {
                     ],
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _fieldLabel('split into'),
-                      DropdownButtonFormField<Duration?>(
-                        initialValue: _splitInto,
-                        isExpanded: true,
-                        decoration: _inputDecoration(),
-                        items: [
-                          for (final option in _splitOptions)
-                            DropdownMenuItem(
-                              value: option,
-                              child: Text(
-                                option == null
-                                    ? 'One block'
-                                    : '${formatDuration(option)} blocks',
+                if (!_fixed) const SizedBox(width: 12),
+                if (!_fixed)
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _fieldLabel('split into'),
+                        DropdownButtonFormField<Duration?>(
+                          initialValue: _splitInto,
+                          isExpanded: true,
+                          decoration: _inputDecoration(),
+                          items: [
+                            for (final option in _splitOptions)
+                              DropdownMenuItem(
+                                value: option,
+                                child: Text(
+                                  option == null
+                                      ? 'One block'
+                                      : '${formatDuration(option)} blocks',
+                                ),
                               ),
-                            ),
-                        ],
-                        onChanged: (value) =>
-                            setState(() => _splitInto = value),
-                      ),
-                    ],
+                          ],
+                          onChanged: (value) =>
+                              setState(() => _splitInto = value),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
               ],
             ),
             const SizedBox(height: 16),
@@ -307,9 +339,8 @@ class _AddTaskFormState extends State<AddTaskForm> {
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w500,
-                        color: _label == label.name
-                            ? Colors.white
-                            : AppColors.ink,
+                        color:
+                            _label == label.name ? Colors.white : AppColors.ink,
                       ),
                     ),
                     onSelected: (selected) {
@@ -329,9 +360,7 @@ class _AddTaskFormState extends State<AddTaskForm> {
                   ButtonSegment(value: true, label: Text('Fixed')),
                 ],
                 selected: {_fixed},
-                onSelectionChanged: (selection) {
-                  setState(() => _fixed = selection.first);
-                },
+                onSelectionChanged: (selection) => _setFixed(selection.first),
               ),
             ),
             const SizedBox(height: 16),

@@ -29,6 +29,10 @@ Everything except the assistant also works with just `flutter run`.
 A free account gets 50 requests a day. `OPENROUTER_API_KEY_2` to `_4` are optional keys from other accounts. When a key
 has used up its requests for today, the app tries the next one. Leave the ones you don't have empty.
 
+`OPENROUTER_CLASS_KEY` is the key we got in class. Its account has credit, so the app uses it first with a cheap paid
+model (Gemini 3.1 Flash Lite), which answers in a few seconds. If it stops working or its credit is used up, the app
+goes back to the free keys and free models.
+
 ## Building the APK
 
 The keys in `.env` are built into the app, so whoever installs the APK can use the assistant:

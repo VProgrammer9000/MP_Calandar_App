@@ -19,6 +19,16 @@ final openRouterApiKeys = const [
   String.fromEnvironment('OPENROUTER_API_KEY_4'),
 ].where((key) => key.isNotEmpty).toList();
 
+// The key we got in class. Its account has credit, so a better paid model is
+// used with it. It is shared by the whole class, so when it fails or its
+// money is used up, the free keys and free models above take over.
+const classApiKey = String.fromEnvironment('OPENROUTER_CLASS_KEY');
+// cheap, fast, good at JSON and can read photos
+const paidModel = 'google/gemini-3.1-flash-lite';
+// longest answer from the paid model, so one request can never cost much.
+// A photo with many tasks needs the most
+const paidMaxTokens = 1500;
+
 // Keys that hit their daily limit or are not valid, with the day (in UTC,
 // when OpenRouter resets the limit) so they are tried again the next day
 final _usedUpKeys = <String, DateTime>{};
@@ -87,17 +97,33 @@ bool _isDailyLimit(http.Response response) =>
 // The content of a message is a string, or a list of parts when it has a
 // photo. models is the list to try in order, the normal ones if not given.
 // A client and keys can be passed in so the tests don't call the real API.
+// thinkMore lets the paid model think a bit longer, the chat needs that to
+// get the times right.
 Future<String> askLlm(
   List<Map<String, dynamic>> messages, {
   bool wantJson = false,
+  bool thinkMore = false,
   List<String>? models,
   http.Client? client,
   List<String>? keys,
 }) async {
   final allKeys = keys ?? openRouterApiKeys;
-  if (client == null && allKeys.isEmpty) {
+  // tests pass their own keys, then the class key is left out
+  final classKey = keys == null ? classApiKey : '';
+  if (client == null && allKeys.isEmpty && classKey.isEmpty) {
     throw LlmException('The API key is missing. See the README.');
   }
+
+  // first the paid model with the class key
+  if (classKey.isNotEmpty && !_isUsedUp(classKey)) {
+    final answer = await _askPaidModel(messages, classKey,
+        wantJson: wantJson, thinkMore: thinkMore, client: client);
+    if (answer != null) return answer;
+    if (allKeys.isEmpty) {
+      throw LlmException('The assistant had a problem. Try again.');
+    }
+  }
+
   // the tests run without any keys
   final keysToTry =
       allKeys.isEmpty ? [''] : allKeys.where((key) => !_isUsedUp(key)).toList();
@@ -190,6 +216,68 @@ Future<String> askLlm(
   }
 }
 
+// One request to the paid model with the class key. Gives back null when it
+// did not work, then the free models are tried. No internet is still an
+// error right away, the free models would not get through either.
+Future<String?> _askPaidModel(
+  List<Map<String, dynamic>> messages,
+  String key, {
+  required bool wantJson,
+  bool thinkMore = false,
+  http.Client? client,
+}) async {
+  final body = <String, dynamic>{
+    'model': paidModel,
+    'messages': messages,
+    'temperature': 0.2,
+    'max_tokens': thinkMore ? paidMaxTokens * 3 : paidMaxTokens,
+    // no long thinking first, the answers are short and should come fast
+    'reasoning': {'effort': thinkMore ? 'medium' : 'low'},
+  };
+  if (wantJson) body['response_format'] = {'type': 'json_object'};
+
+  final httpClient = client ?? http.Client();
+  try {
+    final response = await httpClient
+        .post(
+          Uri.parse(openRouterUrl),
+          headers: {
+            'Authorization': 'Bearer $key',
+            'Content-Type': 'application/json',
+          },
+          body: jsonEncode(body),
+        )
+        .timeout(const Duration(seconds: 60));
+
+    // not valid, out of money or used up for today: don't try it again today
+    if (response.statusCode == 401 ||
+        response.statusCode == 402 ||
+        (response.statusCode == 429 && _isDailyLimit(response))) {
+      _usedUpKeys[key] = _todayUtc();
+      return null;
+    }
+    if (response.statusCode != 200) return null;
+
+    final data = jsonDecode(utf8.decode(response.bodyBytes));
+    final choices = data['choices'];
+    final content = choices is List && choices.isNotEmpty
+        ? choices[0]['message']['content']
+        : null;
+    if (content is! String || content.trim().isEmpty) return null;
+    return content;
+  } on TimeoutException {
+    throw LlmException('The assistant took too long. Try again.');
+  } on http.ClientException {
+    throw LlmException('Could not reach the assistant. '
+        'Check your internet connection.');
+  } catch (e) {
+    // an answer we could not read, the free models get a try
+    return null;
+  } finally {
+    if (client == null) httpClient.close();
+  }
+}
+
 LlmException _allUsedUp() =>
     LlmException('The assistant has used all its requests for today. '
         'Try again tomorrow.');
@@ -278,7 +366,10 @@ Future<List<TaskDraft>> readTasksFromImage(
 }) async {
   final answer = await askLlm(
     [
-      {'role': 'system', 'content': buildReadImagePrompt(now ?? DateTime.now())},
+      {
+        'role': 'system',
+        'content': buildReadImagePrompt(now ?? DateTime.now())
+      },
       {
         'role': 'user',
         'content': [

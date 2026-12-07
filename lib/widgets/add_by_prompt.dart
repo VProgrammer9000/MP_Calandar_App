@@ -9,7 +9,6 @@ import '../services/llm_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/dates.dart';
 import '../utils/slot_finder.dart';
-import 'settings_summary.dart';
 
 const _examplePrompts = [
   'Study 6h before Friday',
@@ -165,20 +164,7 @@ class _AddByPromptState extends State<AddByPrompt> {
               ),
           ],
         ),
-        const SizedBox(height: 8),
-        // the settings the planner uses right now
-        SettingsSummary(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          text: (settings) {
-            final start = formatMinutes(settings.workStartMinutes);
-            final end = formatMinutes(settings.workEndMinutes);
-            final length = formatDuration(
-              Duration(minutes: settings.defaultTaskMinutes),
-            );
-            return 'Plans between $start and $end · no length = $length';
-          },
-        ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 16),
         TextButton(
           style: _blackButtonStyle,
           onPressed: _loading ? null : _readPrompt,

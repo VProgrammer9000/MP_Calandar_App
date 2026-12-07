@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:chrono/data/sample_data.dart';
 import 'package:chrono/screens/chat_screen.dart';
+import 'package:chrono/services/chat_service.dart';
 import 'package:chrono/widgets/typing_dots.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -152,8 +153,10 @@ void main() {
   testWidgets('the calendar tab shows the day after the changes',
       (tester) async {
     // the sample calendar is built around today, so use its real events
-    final work = myEvents.indexWhere((e) => e.title == 'Work on Chrono app');
-    final start = myEvents[work].start;
+    // the number the chat uses, it only sees the events from today on
+    final shown = eventsForChat(myEvents, DateTime.now());
+    final work = shown.indexWhere((e) => e.title == 'Work on Chrono app');
+    final start = shown[work].start;
     String at(int hour) =>
         DateTime(start.year, start.month, start.day, hour).toIso8601String();
     // a meeting at 13-14, and the work (13-15) moved down to make room
@@ -190,8 +193,10 @@ void main() {
   });
 
   testWidgets('blocks at the same time are next to each other', (tester) async {
-    final work = myEvents.indexWhere((e) => e.title == 'Work on Chrono app');
-    final start = myEvents[work].start;
+    // the number the chat uses, it only sees the events from today on
+    final shown = eventsForChat(myEvents, DateTime.now());
+    final work = shown.indexWhere((e) => e.title == 'Work on Chrono app');
+    final start = shown[work].start;
     String at(int hour) =>
         DateTime(start.year, start.month, start.day, hour).toIso8601String();
     // the assistant adds something on top of the work without moving it

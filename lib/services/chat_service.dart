@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import '../models/app_settings.dart';
 import '../models/calendar_change.dart';
 import '../models/calendar_event.dart';
+import '../models/task.dart';
 import '../utils/dates.dart';
 import 'llm_service.dart';
 
@@ -25,13 +26,26 @@ class ChatPlan {
 
 // Only this many earlier messages are sent, so the request doesn't get huge
 const maxHistory = 10;
+// Only the events from today until this many days ahead are sent, for the
+// same reason. Older events can't be planned around anyway
+const daysAhead = 14;
+
+// The events from today until daysAhead days later, the ones the chat sees
+List<CalendarEvent> eventsForChat(List<CalendarEvent> events, DateTime now) {
+  final from = dateOnly(now);
+  final until = addDays(from, daysAhead + 1);
+  return events
+      .where((e) => e.end.isAfter(from) && e.start.isBefore(until))
+      .toList();
+}
 
 // Asks the LLM what to change in the calendar for the user's message.
 // The events are numbered in the prompt, and the changes point back to them.
 // The history is the chat so far, so the LLM knows what "it" or "that" means.
 Future<ChatPlan> planChanges(
   String message,
-  List<CalendarEvent> events, {
+  List<CalendarEvent> allEvents, {
+  List<Task> tasks = const [],
   List<Map<String, String>> history = const [],
   DateTime? now,
   http.Client? client,
@@ -39,13 +53,17 @@ Future<ChatPlan> planChanges(
   final recent = history.length > maxHistory
       ? history.sublist(history.length - maxHistory)
       : history;
+  now ??= DateTime.now();
+  // the numbers in the prompt point into this shorter list. The changes keep
+  // the event itself, so they still find it in the whole calendar
+  final events = eventsForChat(allEvents, now);
 
   final answer = await askLlm(
     [
       {
         'role': 'system',
-        'content': buildPlanPrompt(now ?? DateTime.now(), events,
-            settings: mySettings.value),
+        'content': buildPlanPrompt(now, events,
+            tasks: tasks, settings: mySettings.value),
       },
       ...recent,
       {'role': 'user', 'content': message},
@@ -93,6 +111,7 @@ Future<ChatPlan> planChanges(
 String buildPlanPrompt(
   DateTime now,
   List<CalendarEvent> events, {
+  List<Task> tasks = const [],
   AppSettings settings = const AppSettings(),
 }) {
   final weekday = weekdayNames[now.weekday - 1];
@@ -102,20 +121,30 @@ String buildPlanPrompt(
   final lines = [
     for (var i = 0; i < events.length; i++) _describeEvent(i, events[i]),
   ].join('\n');
+  final openTasks = tasks.where((task) => !task.done).toList();
+  final taskLines = openTasks.isEmpty
+      ? 'There are no open tasks.'
+      : openTasks.map(_describeTask).join('\n');
   final name = settings.name.isEmpty
       ? ''
       : 'The user is called ${settings.name}. Use the name now and then.\n';
-  final language = settings.language == AssistantLanguage.korean
-      ? 'Korean'
-      : 'English';
+  final language =
+      settings.language == AssistantLanguage.korean ? 'Korean' : 'English';
 
   return '''
 You are the assistant in a calendar app. You help the user plan their week.
 Today is $weekday $today and the time is ${formatTime(now)}.
 ${name}Write "reply" in $language. Everything else in the JSON stays as below.
 
-These are the events in the calendar, each with its number:
+These are the events in the calendar for the next $daysAhead days, each with
+its number:
 $lines
+
+These are the user's open tasks from the task list. A task can have blocks in
+the calendar above with the same title. Use the tasks to answer questions,
+like what is due soon. Don't add, move or delete anything for a task unless
+the user asks for it:
+$taskLines
 
 Respond only with JSON with exactly these keys, in this order:
 - "changes": a list of changes to the calendar, empty if nothing should change
@@ -153,6 +182,18 @@ String _describeEvent(int number, CalendarEvent event) {
   final kind = event.fixed ? 'fixed' : 'flexible';
   return '$number: ${event.title}, $day ${_formatDate(event.start)} '
       '${formatTime(event.start)}-${formatTime(event.end)}, $kind';
+}
+
+String _describeTask(Task task) {
+  final parts = [
+    task.title,
+    if (task.label != null) 'label ${task.label}',
+    task.fixed ? 'fixed' : 'flexible',
+    'takes ${formatDuration(Duration(minutes: task.minutes))}',
+    // the same way the app writes dates, so the reply does too
+    if (task.deadline != null) 'due ${formatShortDate(task.deadline!)}',
+  ];
+  return '- ${parts.join(', ')}';
 }
 
 String _formatDate(DateTime d) =>

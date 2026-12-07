@@ -146,7 +146,7 @@ class _ChatScreenState extends State<ChatScreen> {
       String message, List<Map<String, String>> history) async {
     try {
       final plan = await planChanges(message, myEvents,
-          history: history, client: widget.client);
+          tasks: myTasks, history: history, client: widget.client);
       // with "Ask before changing my calendar" turned off in the settings
       // the changes go in right away, without the review page
       final applyNow =
@@ -155,8 +155,8 @@ class _ChatScreenState extends State<ChatScreen> {
         applyChanges(plan.changes, myEvents);
         saveData();
       }
-      _messages.add(_Message(plan.reply,
-          plan: plan, accepted: applyNow ? true : null));
+      _messages.add(
+          _Message(plan.reply, plan: plan, accepted: applyNow ? true : null));
       if (applyNow && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('The changes are in your calendar.'),
@@ -457,7 +457,7 @@ class _ChangePreviewScreenState extends State<ChangePreviewScreen> {
 
     try {
       final plan = await planChanges(message, myEvents,
-          history: _history, client: widget.client);
+          tasks: myTasks, history: _history, client: widget.client);
       if (!mounted) return;
       setState(() {
         _history.add({'role': 'user', 'content': message});
@@ -628,7 +628,8 @@ class _LegendItem extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 6),
-        Text(label, style: const TextStyle(fontSize: 13, color: AppColors.grey)),
+        Text(label,
+            style: const TextStyle(fontSize: 13, color: AppColors.grey)),
       ],
     );
   }
@@ -1054,9 +1055,8 @@ class _PreviewEvent extends StatelessWidget {
             ? AppColors.field
             : Color.alphaBlend(_color.withValues(alpha: .12), Colors.white),
         border: Border.all(
-          color: block.type == _PreviewEventType.neutral
-              ? AppColors.line
-              : _color,
+          color:
+              block.type == _PreviewEventType.neutral ? AppColors.line : _color,
           width: 1.5,
         ),
         borderRadius: BorderRadius.circular(smallRadius),

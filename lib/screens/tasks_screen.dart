@@ -349,6 +349,7 @@ class _TasksScreenState extends State<TasksScreen> {
                         'Due ${formatShortDate(task.deadline!)}',
                         color: AppColors.red,
                       ),
+                    if (!task.done) buildPlanTag(task),
                   ],
                 ),
               ],
@@ -367,6 +368,31 @@ class _TasksScreenState extends State<TasksScreen> {
   }
 
   // Small grey box, used for the label, the flexible/fixed type and the due date
+  // how much of the task is in the calendar. Tapping it plans the rest
+  Widget buildPlanTag(Task task) {
+    final planned = plannedMinutes(task);
+    if (planned >= task.minutes) return buildTag('Planned');
+    final text = planned == 0
+        ? 'Not planned yet'
+        : '${formatLength(planned)} of ${formatLength(task.minutes)} planned';
+    return GestureDetector(
+      onTap: () => planRest(task),
+      child: buildTag('$text · Plan', color: AppColors.red),
+    );
+  }
+
+  void planRest(Task task) {
+    final blocks = planTask(task);
+    setState(() {});
+    saveData();
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(blocks.isEmpty
+          ? 'No free time before the deadline'
+          : 'Planned ${blocks.length} '
+              '${blocks.length == 1 ? 'block' : 'blocks'} in the calendar'),
+    ));
+  }
+
   Widget buildTag(String text, {Color color = AppColors.ink}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),

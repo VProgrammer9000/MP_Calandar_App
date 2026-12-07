@@ -46,14 +46,14 @@ void main() {
     expect(plannedMinutes(task), task.minutes);
   });
 
-  testWidgets('an unplanned task says so, and tapping it plans it',
+  testWidgets('an unplanned task says so, and its plan button plans it',
       (tester) async {
     await openTasks(tester);
     final task = myTasks.firstWhere((task) => !task.done);
     expect(blocksOf(task), isEmpty);
-    expect(find.text('Not planned yet · Plan'), findsWidgets);
+    expect(find.text('Not planned yet'), findsWidgets);
 
-    await tester.tap(find.text('Not planned yet · Plan').first);
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Plan').first);
     await tester.pumpAndSettle();
 
     expect(blocksOf(task), isNotEmpty);

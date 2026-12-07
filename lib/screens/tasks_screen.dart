@@ -356,7 +356,7 @@ class _TasksScreenState extends State<TasksScreen> {
                         'Due ${formatShortDate(task.deadline!)}',
                         color: AppColors.red,
                       ),
-                    if (!task.done) buildPlanTag(task),
+                    if (!task.done) ...buildPlanStatus(task),
                   ],
                 ),
               ],
@@ -375,17 +375,31 @@ class _TasksScreenState extends State<TasksScreen> {
   }
 
   // Small grey box, used for the label, the flexible/fixed type and the due date
-  // how much of the task is in the calendar. Tapping it plans the rest
-  Widget buildPlanTag(Task task) {
+  // how much of the task is in the calendar, with a button to plan the rest
+  List<Widget> buildPlanStatus(Task task) {
     final planned = plannedMinutes(task);
-    if (planned >= task.minutes) return buildTag('Planned');
+    if (planned >= task.minutes) return [buildTag('Planned')];
     final text = planned == 0
         ? 'Not planned yet'
         : '${formatLength(planned)} of ${formatLength(task.minutes)} planned';
-    return GestureDetector(
-      onTap: () => planRest(task),
-      child: buildTag('$text · Plan', color: AppColors.red),
-    );
+    return [
+      buildTag(text, color: AppColors.red),
+      OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.ink,
+          side: const BorderSide(color: AppColors.ink),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          // as high as the tags next to it
+          minimumSize: const Size(0, 23),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+        ),
+        onPressed: () => planRest(task),
+        icon: const Icon(Icons.event_available, size: 14),
+        label: const Text('Plan'),
+      ),
+    ];
   }
 
   void planRest(Task task) {

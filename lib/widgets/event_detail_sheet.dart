@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/calendar_event.dart';
 import '../models/task_draft.dart';
 import '../models/task_label.dart';
+import '../services/task_planner.dart';
 import '../theme/app_theme.dart';
 import '../utils/dates.dart';
 
@@ -140,7 +141,11 @@ class _EventDetailSheetState extends State<EventDetailSheet> {
   @override
   Widget build(BuildContext context) {
     final event = widget.event;
-    final type = event.fixed ? 'FIXED' : 'FLEXIBLE';
+    final type = isFinished(event)
+        ? 'FINISHED'
+        : event.fixed
+            ? 'FIXED'
+            : 'FLEXIBLE';
     final topLine = label == null ? type : '$type · ${label!.toUpperCase()}';
 
     String windowText;

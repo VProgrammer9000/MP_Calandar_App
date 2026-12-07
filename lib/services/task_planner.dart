@@ -12,6 +12,15 @@ import '../utils/slot_finder.dart';
 List<CalendarEvent> blocksOf(Task task) =>
     myEvents.where((event) => event.taskId == task.id).toList();
 
+// A block is finished when its task is checked off on the task list
+bool isFinished(CalendarEvent event) {
+  if (event.taskId == null) return false;
+  for (final task in myTasks) {
+    if (task.id == event.taskId) return task.done;
+  }
+  return false;
+}
+
 int plannedMinutes(Task task) => blocksOf(task).fold(
       0,
       (sum, block) => sum + block.end.difference(block.start).inMinutes,

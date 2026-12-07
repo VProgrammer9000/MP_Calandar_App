@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/calendar_event.dart';
+import '../services/task_planner.dart';
 import '../theme/app_theme.dart';
 import '../utils/dates.dart';
 import 'press_scale.dart';
@@ -174,7 +175,12 @@ class _MonthDayCell extends StatelessWidget {
                 height: 4,
                 margin: const EdgeInsets.only(bottom: 3),
                 decoration: BoxDecoration(
-                  color: event.fixed ? AppColors.ink : AppColors.lightGrey,
+                  // a finished task is only a faint bar
+                  color: isFinished(event)
+                      ? AppColors.line
+                      : event.fixed
+                          ? AppColors.ink
+                          : AppColors.lightGrey,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),

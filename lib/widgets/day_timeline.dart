@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/calendar_event.dart';
+import '../services/task_planner.dart';
 import '../theme/app_theme.dart';
 import '../utils/dates.dart';
 import 'animated_event_stack.dart';
@@ -117,6 +118,8 @@ class _EventBlock extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, box) {
           final short = box.maxHeight < 44;
+          // checked off on the task list, so it is greyed out and crossed out
+          final finished = isFinished(event);
           return Container(
             margin: const EdgeInsets.symmetric(vertical: 2),
             padding: EdgeInsets.fromLTRB(12, short ? 2 : 6, 8, short ? 0 : 6),
@@ -131,7 +134,9 @@ class _EventBlock extends StatelessWidget {
               // only the bar on the left, no box around it
               border: Border(
                 left: BorderSide(
-                  color: event.fixed ? AppColors.ink : AppColors.lightGrey,
+                  color: event.fixed && !finished
+                      ? AppColors.ink
+                      : AppColors.lightGrey,
                   width: 3,
                 ),
               ),
@@ -140,21 +145,35 @@ class _EventBlock extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Flexible(
-                  child: Text(
-                    event.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.ink,
-                    ),
+                  child: Row(
+                    children: [
+                      if (finished)
+                        const Padding(
+                          padding: EdgeInsets.only(right: 4),
+                          child: Icon(Icons.check_circle,
+                              size: 14, color: AppColors.grey),
+                        ),
+                      Flexible(
+                        child: Text(
+                          event.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: finished ? AppColors.grey : AppColors.ink,
+                            decoration:
+                                finished ? TextDecoration.lineThrough : null,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 if (!short)
                   Flexible(
                     child: Text(
                       '${formatTime(event.start)}-${formatTime(event.end)} · '
-                      '${event.fixed ? 'fixed' : 'flexible'}',
+                      '${finished ? 'finished' : event.fixed ? 'fixed' : 'flexible'}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style:

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/calendar_event.dart';
+import '../services/task_planner.dart';
 import '../theme/app_theme.dart';
 import '../utils/dates.dart';
 import 'animated_event_stack.dart';
@@ -110,6 +111,8 @@ class _WeekEventBlockState extends State<_WeekEventBlock> {
   @override
   Widget build(BuildContext context) {
     final event = widget.event;
+    // checked off on the task list
+    final finished = isFinished(event);
 
     final button = OutlinedButton(
       statesController: _states,
@@ -134,7 +137,8 @@ class _WeekEventBlockState extends State<_WeekEventBlock> {
         children: [
           Container(
             width: 3,
-            color: event.fixed ? AppColors.ink : AppColors.lightGrey,
+            color:
+                event.fixed && !finished ? AppColors.ink : AppColors.lightGrey,
           ),
           Expanded(
             child: Padding(
@@ -144,7 +148,12 @@ class _WeekEventBlockState extends State<_WeekEventBlock> {
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
                 // small so words like "shopping" fit in the narrow columns
-                style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w500),
+                style: TextStyle(
+                  fontSize: 9,
+                  fontWeight: FontWeight.w500,
+                  color: finished ? AppColors.grey : AppColors.ink,
+                  decoration: finished ? TextDecoration.lineThrough : null,
+                ),
               ),
             ),
           ),

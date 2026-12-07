@@ -2,6 +2,7 @@ import 'package:chrono/data/sample_data.dart';
 import 'package:chrono/models/calendar_event.dart';
 import 'package:chrono/screens/tasks_screen.dart';
 import 'package:chrono/services/task_planner.dart';
+import 'package:chrono/widgets/day_timeline.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -141,5 +142,34 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(blocksOf(myTasks.firstWhere((t) => t.id == task.id)), isEmpty);
+  });
+
+  testWidgets('a block of a finished task is crossed out in the calendar',
+      (tester) async {
+    final task = myTasks.firstWhere((task) => !task.done);
+    final block = planTask(task).first;
+    tester.view.physicalSize = const Size(400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    addTearDown(() => task.done = false);
+
+    Widget dayOfBlock() => MaterialApp(
+          home: Scaffold(
+            body: DayTimeline(
+              events: [block],
+              onEventTap: (_) {},
+            ),
+          ),
+        );
+
+    await tester.pumpWidget(dayOfBlock());
+    expect(isFinished(block), false);
+    expect(find.byIcon(Icons.check_circle), findsNothing);
+
+    task.done = true;
+    await tester.pumpWidget(dayOfBlock());
+    expect(isFinished(block), true);
+    expect(find.byIcon(Icons.check_circle), findsOneWidget);
+    expect(find.textContaining('finished'), findsOneWidget);
   });
 }

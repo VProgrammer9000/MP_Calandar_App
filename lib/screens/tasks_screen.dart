@@ -226,6 +226,9 @@ class _TasksScreenState extends State<TasksScreen> {
                           ),
                         )
                       : ListView.separated(
+                          // room at the end, so the + button never covers
+                          // the plan button of the last task
+                          padding: const EdgeInsets.only(bottom: 88),
                           itemCount: tasks.length,
                           separatorBuilder: (context, index) =>
                               const Divider(height: 1, indent: 64),
@@ -360,17 +363,29 @@ class _TasksScreenState extends State<TasksScreen> {
                         'Due ${formatShortDate(task.deadline!)}',
                         color: AppColors.red,
                       ),
-                    if (!task.done) ...buildPlanStatus(task),
+                    if (!task.done) buildPlanStatus(task),
                   ],
                 ),
               ],
             ),
-            secondary: Text(
-              formatLength(task.minutes),
-              style: const TextStyle(
-                color: AppColors.grey,
-                fontWeight: FontWeight.w500,
-              ),
+            // the length, and the plan button under it when there is
+            // something left to plan
+            secondary: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  formatLength(task.minutes),
+                  style: const TextStyle(
+                    color: AppColors.grey,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                if (!task.done && plannedMinutes(task) < task.minutes) ...[
+                  const SizedBox(height: 8),
+                  buildPlanButton(task),
+                ],
+              ],
             ),
           ),
         ),
@@ -380,30 +395,30 @@ class _TasksScreenState extends State<TasksScreen> {
 
   // Small grey box, used for the label, the flexible/fixed type and the due date
   // how much of the task is in the calendar, with a button to plan the rest
-  List<Widget> buildPlanStatus(Task task) {
+  Widget buildPlanStatus(Task task) {
     final planned = plannedMinutes(task);
-    if (planned >= task.minutes) return [buildTag('Planned')];
+    if (planned >= task.minutes) return buildTag('Planned');
     final text = planned == 0
         ? 'Not planned yet'
         : '${formatLength(planned)} of ${formatLength(task.minutes)} planned';
-    return [
-      buildTag(text, color: AppColors.red),
-      OutlinedButton.icon(
-        style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.ink,
-          side: const BorderSide(color: AppColors.ink),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          // as high as the tags next to it
-          minimumSize: const Size(0, 23),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-        ),
-        onPressed: () => planRest(task),
-        icon: const Icon(Icons.event_available, size: 14),
-        label: const Text('Plan'),
+    return buildTag(text, color: AppColors.red);
+  }
+
+  Widget buildPlanButton(Task task) {
+    return OutlinedButton.icon(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: AppColors.ink,
+        side: const BorderSide(color: AppColors.ink),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        minimumSize: const Size(0, 28),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
       ),
-    ];
+      onPressed: () => planRest(task),
+      icon: const Icon(Icons.event_available, size: 14),
+      label: const Text('Plan'),
+    );
   }
 
   // only shown while some tasks are not (fully) in the calendar

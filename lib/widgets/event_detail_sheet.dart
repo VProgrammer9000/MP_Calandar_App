@@ -156,7 +156,8 @@ class _EventDetailSheetState extends State<EventDetailSheet> {
       // a bit of room under the round top corners of the sheet
       padding: const EdgeInsets.only(top: 4),
       child: SafeArea(
-        child: Padding(
+        // scrolls when the sheet does not fit, like in landscape
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -181,6 +182,8 @@ class _EventDetailSheetState extends State<EventDetailSheet> {
                         const SizedBox(height: 4),
                         Text(
                           event.title,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 24,
                             fontWeight: FontWeight.w700,
@@ -232,7 +235,11 @@ class _EventDetailSheetState extends State<EventDetailSheet> {
                 ),
               ),
               if (event.location != null && event.location!.isNotEmpty)
-                buildRow('location', Text(event.location!)),
+                buildRow(
+                  'location',
+                  Text(event.location!,
+                      maxLines: 2, overflow: TextOverflow.ellipsis),
+                ),
               buildRow(
                 'priority',
                 DropdownButton<Priority>(

@@ -89,4 +89,18 @@ void main() {
     );
     expect(find.text('start'), findsOneWidget);
   });
+
+  testWidgets('the add page fits in landscape with the keyboard open',
+      (tester) async {
+    tester.view.physicalSize = const Size(844, 390);
+    tester.view.devicePixelRatio = 1;
+    tester.view.viewInsets = const FakeViewPadding(bottom: 200);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const MaterialApp(home: AddTaskScreen()));
+    await tester.pumpAndSettle();
+    // the title is hidden, so nothing overflows
+    expect(find.text('Add to my week'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }

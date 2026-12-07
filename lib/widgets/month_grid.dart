@@ -153,7 +153,11 @@ class _MonthDayCell extends StatelessWidget {
         decoration: decoration.copyWith(
           color: isToday ? AppColors.redLight : null,
         ),
-        child: Column(
+        // in landscape the cells are low, the bars that don't fit are just
+        // cut off instead of overflowing
+        child: SingleChildScrollView(
+          physics: const NeverScrollableScrollPhysics(),
+          child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
@@ -175,6 +179,7 @@ class _MonthDayCell extends StatelessWidget {
                 ),
               ),
           ],
+        ),
         ),
       ),
     );

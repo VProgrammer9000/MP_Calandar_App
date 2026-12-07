@@ -22,13 +22,18 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // in landscape with the keyboard open there is no room for the title,
+    // so it is hidden until the keyboard closes again
+    final screen = MediaQuery.of(context);
+    final lowScreen =
+        screen.size.height - screen.viewInsets.bottom < 300;
     return Scaffold(
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _buildHeader(),
-            const Divider(height: 1),
+            if (!lowScreen) _buildHeader(),
+            if (!lowScreen) const Divider(height: 1),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
               child: SegmentedButton<AddMode>(

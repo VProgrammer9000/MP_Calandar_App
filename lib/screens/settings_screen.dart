@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/app_settings.dart';
 import '../services/storage_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/validators.dart';
 import '../utils/dates.dart';
 
 // Layout follows wireframe 1m. Every setting here is saved and changes how
@@ -165,7 +166,16 @@ class SettingsScreen extends StatelessWidget {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(value, style: const TextStyle(color: AppColors.grey)),
+          // a long name is cut off so the row still fits
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 140),
+            child: Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: AppColors.grey),
+            ),
+          ),
           const Icon(Icons.chevron_right, color: AppColors.grey),
         ],
       ),
@@ -302,6 +312,8 @@ class _NameDialogState extends State<_NameDialog> {
         controller: _controller,
         autofocus: true,
         textCapitalization: TextCapitalization.words,
+        // same limit as on the sign up page
+        maxLength: maxNameLength,
         decoration: const InputDecoration(hintText: 'Like Viktor'),
         onSubmitted: (value) => Navigator.pop(context, value),
       ),

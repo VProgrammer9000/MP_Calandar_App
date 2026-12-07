@@ -113,44 +113,58 @@ class _EventBlock extends StatelessWidget {
       onTap: onTap,
       // TODO: long press to drag the block to another time
       onLongPress: () {},
-      child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 2),
-        padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
-        decoration: BoxDecoration(
-          color: AppColors.field,
-          // square on the left so the bar stays straight
-          borderRadius: const BorderRadius.horizontal(
-            right: Radius.circular(smallRadius),
-          ),
-          // only the bar on the left, no box around it
-          border: Border(
-            left: BorderSide(
-              color: event.fixed ? AppColors.ink : AppColors.lightGrey,
-              width: 3,
-            ),
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              event.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontWeight: FontWeight.w600,
-                color: AppColors.ink,
+      // short events (under an hour) only have room for the title
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final short = box.maxHeight < 44;
+          return Container(
+            margin: const EdgeInsets.symmetric(vertical: 2),
+            padding: EdgeInsets.fromLTRB(12, short ? 2 : 6, 8, short ? 0 : 6),
+            // text that does not fit is cut off at the edge of the block
+            clipBehavior: Clip.hardEdge,
+            decoration: BoxDecoration(
+              color: AppColors.field,
+              // square on the left so the bar stays straight
+              borderRadius: const BorderRadius.horizontal(
+                right: Radius.circular(smallRadius),
+              ),
+              // only the bar on the left, no box around it
+              border: Border(
+                left: BorderSide(
+                  color: event.fixed ? AppColors.ink : AppColors.lightGrey,
+                  width: 3,
+                ),
               ),
             ),
-            Text(
-              '${formatTime(event.start)}-${formatTime(event.end)} · '
-              '${event.fixed ? 'fixed' : 'flexible'}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12, color: AppColors.grey),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Flexible(
+                  child: Text(
+                    event.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                ),
+                if (!short)
+                  Flexible(
+                    child: Text(
+                      '${formatTime(event.start)}-${formatTime(event.end)} · '
+                      '${event.fixed ? 'fixed' : 'flexible'}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style:
+                          const TextStyle(fontSize: 12, color: AppColors.grey),
+                    ),
+                  ),
+              ],
             ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }

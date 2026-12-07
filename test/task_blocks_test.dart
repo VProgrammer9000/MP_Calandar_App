@@ -83,4 +83,20 @@ void main() {
       true,
     );
   });
+
+  testWidgets('deleting a task removes its blocks, undo brings them back',
+      (tester) async {
+    await openTasks(tester);
+    final task = myTasks.firstWhere((task) => !task.done);
+    final planned = planTask(task).length;
+    await tester.pumpWidget(const MaterialApp(home: TasksScreen()));
+
+    await tester.drag(find.text(task.title), const Offset(-500, 0));
+    await tester.pumpAndSettle();
+    expect(blocksOf(task), isEmpty);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(blocksOf(task).length, planned);
+  });
 }

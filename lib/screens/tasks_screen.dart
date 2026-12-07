@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/sample_data.dart';
+import '../models/calendar_event.dart';
 import '../models/task.dart';
 import '../models/task_draft.dart';
 import '../services/storage_service.dart';
@@ -115,8 +116,11 @@ class _TasksScreenState extends State<TasksScreen> {
 
   void deleteTask(Task task) {
     final index = myTasks.indexOf(task);
+    // its blocks leave the calendar with it, undo puts both back
+    late final List<CalendarEvent> blocks;
     setState(() {
       myTasks.remove(task);
+      blocks = removeBlocks(task);
     });
     saveData();
 
@@ -129,6 +133,7 @@ class _TasksScreenState extends State<TasksScreen> {
           onPressed: () {
             setState(() {
               myTasks.insert(index, task);
+              myEvents.addAll(blocks);
               appearingTasks.add(task);
             });
             saveData();

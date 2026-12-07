@@ -13,6 +13,7 @@ import '../utils/slot_finder.dart';
 const _examplePrompts = [
   'Study 6h before Friday',
   'Gym 3x this week',
+  'Meeting tomorrow 10-11',
 ];
 
 // Dark block button used for the main actions on this page

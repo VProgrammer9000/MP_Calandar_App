@@ -203,7 +203,7 @@ Future<TaskDraft> readTaskFromPrompt(
 
 String buildReadTaskPrompt(DateTime now) {
   return '''
-You read a task that a user wrote for their calendar app.
+You read a task or event that a user wrote for their calendar app.
 ${_todayLine(now)}
 
 Respond only with JSON with exactly these keys:
@@ -240,6 +240,8 @@ Rules:
 - Repeated tasks like "Gym 3x" are 3 blocks. Use one hour per block if the time
   is not said, so split_minutes is 60 and length_minutes is 180.
 - If the task is at an exact time, put that time in earliest_start.
+- "14-16" or "from 2 to 4pm" means earliest_start at 14:00 and length_minutes
+  120.
 - Missing optional fields must be null (or an empty string for description).
 ''';
 }

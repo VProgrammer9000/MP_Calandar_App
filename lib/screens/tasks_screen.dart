@@ -56,29 +56,17 @@ class _TasksScreenState extends State<TasksScreen> {
   }
 
   Future<void> openAddTask() async {
-    // the form gives back a TaskDraft when the user taps "Schedule it",
-    // the photo page a list of the tasks the user picked
     final result = await Navigator.push(
       context,
       MaterialPageRoute(builder: (context) => const AddTaskScreen()),
     );
-    final drafts = switch (result) {
-      TaskDraft draft => [draft],
-      List<TaskDraft> list => list,
-      _ => <TaskDraft>[],
-    };
-    if (drafts.isEmpty) return;
-
-    final tasks = drafts.map(Task.fromDraft).toList();
+    if (!mounted) return;
+    late final List<Task> tasks;
     setState(() {
-      // the first one ends up at the top, in the order of the photo
-      myTasks.insertAll(0, tasks);
+      tasks = addNewTasks(result);
       appearingTasks.addAll(tasks);
-      // put them in the calendar. The text prompt already added its blocks
-      for (final task in tasks) {
-        if (blocksOf(task).isEmpty) planTask(task);
-      }
     });
+    if (tasks.isEmpty) return;
     saveData();
     tasks.forEach(forgetAppearing);
   }

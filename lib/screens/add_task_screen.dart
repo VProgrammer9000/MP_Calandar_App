@@ -2,30 +2,23 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 import '../widgets/add_task_form.dart';
-import '../widgets/add_event_form.dart';
 import '../widgets/add_by_photo.dart';
 import '../widgets/add_by_prompt.dart';
 
-enum AddMode { prompt, photo, form }
+enum AddMode { form, prompt, photo }
 
-enum AddType { task, event }
-
-// "Add to my week", lets the user add a task by text prompt, by photo or by
-// form. Events can only be added by form for now.
+// "Add to my week", the same page from the calendar and the task list. The
+// user adds a task by form, by text prompt or by photo, and the page gives
+// back what was added so the page that opened it can put it in the calendar.
 class AddTaskScreen extends StatefulWidget {
-  final AddType type;
-
-  const AddTaskScreen({
-    super.key,
-    this.type = AddType.task,
-  });
+  const AddTaskScreen({super.key});
 
   @override
   State<AddTaskScreen> createState() => _AddTaskScreenState();
 }
 
 class _AddTaskScreenState extends State<AddTaskScreen> {
-  AddMode _mode = AddMode.prompt;
+  AddMode _mode = AddMode.form;
 
   @override
   Widget build(BuildContext context) {
@@ -40,17 +33,13 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
               child: SegmentedButton<AddMode>(
                 showSelectedIcon: false,
-                segments: [
-                  const ButtonSegment(
+                segments: const [
+                  ButtonSegment(value: AddMode.form, label: Text('Form')),
+                  ButtonSegment(
                     value: AddMode.prompt,
                     label: Text('Text prompt'),
                   ),
-                  if (widget.type == AddType.task)
-                    const ButtonSegment(
-                      value: AddMode.photo,
-                      label: Text('Photo'),
-                    ),
-                  const ButtonSegment(value: AddMode.form, label: Text('Form')),
+                  ButtonSegment(value: AddMode.photo, label: Text('Photo')),
                 ],
                 selected: {_mode},
                 onSelectionChanged: (selection) {
@@ -66,11 +55,10 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
   }
 
   Widget _buildBody() {
-    if (widget.type == AddType.event) return const AddEventForm();
     return switch (_mode) {
+      AddMode.form => const AddTaskForm(),
       AddMode.prompt => const AddByPrompt(),
       AddMode.photo => const AddByPhoto(),
-      AddMode.form => const AddTaskForm(),
     };
   }
 

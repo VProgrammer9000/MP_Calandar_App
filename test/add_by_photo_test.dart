@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:chrono/models/task_draft.dart';
-import 'package:chrono/screens/add_task_screen.dart';
 import 'package:chrono/services/llm_service.dart';
 import 'package:chrono/widgets/add_by_photo.dart';
 import 'package:flutter/material.dart';
@@ -236,16 +235,6 @@ void main() {
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(find.text('FOUND 1 TASK'), findsOneWidget);
-  });
-
-  testWidgets('photo mode is only there for tasks', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: AddTaskScreen()));
-    expect(find.text('Photo'), findsOneWidget);
-
-    await tester.pumpWidget(
-      const MaterialApp(home: AddTaskScreen(type: AddType.event)),
-    );
-    expect(find.text('Photo'), findsNothing);
   });
 }
 

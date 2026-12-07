@@ -64,3 +64,21 @@ List<CalendarEvent> removeBlocks(Task task) {
   myEvents.removeWhere((event) => event.taskId == task.id);
   return blocks;
 }
+
+// What the add page gave back: one TaskDraft from the form or the text prompt,
+// or a list from the photo page. The tasks go at the top of the list and into
+// the calendar. The text prompt already put its blocks there.
+List<Task> addNewTasks(Object? result) {
+  final drafts = switch (result) {
+    TaskDraft draft => [draft],
+    List<TaskDraft> list => list,
+    _ => <TaskDraft>[],
+  };
+  final tasks = drafts.map(Task.fromDraft).toList();
+  // the first one ends up at the top, in the order of the photo
+  myTasks.insertAll(0, tasks);
+  for (final task in tasks) {
+    if (blocksOf(task).isEmpty) planTask(task);
+  }
+  return tasks;
+}

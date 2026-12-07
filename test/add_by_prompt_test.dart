@@ -148,4 +148,31 @@ void main() {
     expect(find.text('WHAT IT READ'), findsNothing);
     expect(find.textContaining('Could not'), findsNothing);
   });
+
+  testWidgets('something at an exact time is added as one fixed block',
+      (tester) async {
+    final start =
+        addDays(dateOnly(DateTime.now()), 2).add(const Duration(hours: 10));
+    await openPrompt(
+      tester,
+      fakeLlm({
+        'title': 'Meeting',
+        'length_minutes': 180,
+        'earliest_start': start.toIso8601String(),
+        'fixed': true,
+      }),
+    );
+
+    await tester.enterText(find.byType(TextFormField), 'Meeting 10-13');
+    await tester.tap(find.text('Read it & find slots'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Fixed'), findsOneWidget);
+    await tester.tap(find.text('Add 1 block'));
+    await tester.pumpAndSettle();
+
+    expect(myEvents.length, 1);
+    expect(myEvents.first.start, start);
+    expect(myEvents.first.end, start.add(const Duration(hours: 3)));
+  });
 }

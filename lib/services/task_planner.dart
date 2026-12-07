@@ -1,0 +1,66 @@
+import '../data/sample_data.dart';
+import '../models/app_settings.dart';
+import '../models/calendar_event.dart';
+import '../models/task.dart';
+import '../models/task_draft.dart';
+import '../utils/slot_finder.dart';
+
+// A task is what has to be done, its blocks in the calendar are when.
+// Every block points back to its task with taskId, so this is the one place
+// that keeps the two together.
+
+List<CalendarEvent> blocksOf(Task task) =>
+    myEvents.where((event) => event.taskId == task.id).toList();
+
+int plannedMinutes(Task task) => blocksOf(task).fold(
+      0,
+      (sum, block) => sum + block.end.difference(block.start).inMinutes,
+    );
+
+// Puts the part of the task that has no blocks yet into free time, inside
+// the working hours and before the deadline. Gives back the new blocks.
+List<CalendarEvent> planTask(Task task) {
+  final missing = task.minutes - plannedMinutes(task);
+  if (task.done || missing <= 0) return [];
+
+  final settings = mySettings.value;
+  final blocks = findSlots(
+    TaskDraft(
+      id: task.id,
+      title: task.title,
+      description: task.description,
+      location: task.location,
+      earliestStart: task.earliestStart,
+      deadline: task.deadline,
+      length: Duration(minutes: missing),
+      splitInto: task.splitInto,
+      label: task.label,
+      fixed: task.fixed,
+      priority: task.priority,
+    ),
+    myEvents,
+    DateTime.now(),
+    dayStartMinutes: settings.workStartMinutes,
+    dayEndMinutes: settings.workEndMinutes,
+  );
+  myEvents.addAll(blocks);
+  return blocks;
+}
+
+// After the task was edited: blocks that haven't started yet are planned
+// again with the new title, length, deadline and so on
+void replanTask(Task task) {
+  final now = DateTime.now();
+  myEvents.removeWhere(
+    (event) => event.taskId == task.id && event.start.isAfter(now),
+  );
+  planTask(task);
+}
+
+// Takes the task's blocks out of the calendar and gives them back, so they
+// can be put back with undo
+List<CalendarEvent> removeBlocks(Task task) {
+  final blocks = blocksOf(task);
+  myEvents.removeWhere((event) => event.taskId == task.id);
+  return blocks;
+}

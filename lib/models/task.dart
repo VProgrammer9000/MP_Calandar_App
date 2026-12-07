@@ -1,3 +1,4 @@
+import 'app_settings.dart';
 import 'task_draft.dart';
 
 // A task in the task list. done can change, the rest is set when it is made.
@@ -41,8 +42,8 @@ class Task {
       location: draft.location,
       label: draft.label,
       fixed: draft.fixed,
-      // one hour if no length was given
-      minutes: draft.length?.inMinutes ?? 60,
+      // the default length from the settings if no length was given
+      minutes: draft.length?.inMinutes ?? mySettings.value.defaultTaskMinutes,
       deadline: draft.deadline,
       earliestStart: draft.earliestStart,
       splitInto: draft.splitInto,

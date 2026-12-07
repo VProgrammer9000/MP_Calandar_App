@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../data/sample_data.dart';
+import '../models/calendar_event.dart';
 import '../models/task.dart';
 import '../models/task_draft.dart';
 import '../services/storage_service.dart';
+import '../services/task_planner.dart';
 import '../theme/app_theme.dart';
 import '../utils/dates.dart';
 import '../widgets/add_task_form.dart';
@@ -72,6 +74,10 @@ class _TasksScreenState extends State<TasksScreen> {
       // the first one ends up at the top, in the order of the photo
       myTasks.insertAll(0, tasks);
       appearingTasks.addAll(tasks);
+      // put them in the calendar. The text prompt already added its blocks
+      for (final task in tasks) {
+        if (blocksOf(task).isEmpty) planTask(task);
+      }
     });
     saveData();
     tasks.forEach(forgetAppearing);
@@ -101,6 +107,8 @@ class _TasksScreenState extends State<TasksScreen> {
     setState(() {
       myTasks[index] = edited;
       appearingTasks.add(edited);
+      // blocks that haven't started get the new title, length and deadline
+      replanTask(edited);
     });
     saveData();
     forgetAppearing(edited);
@@ -108,8 +116,11 @@ class _TasksScreenState extends State<TasksScreen> {
 
   void deleteTask(Task task) {
     final index = myTasks.indexOf(task);
+    // its blocks leave the calendar with it, undo puts both back
+    late final List<CalendarEvent> blocks;
     setState(() {
       myTasks.remove(task);
+      blocks = removeBlocks(task);
     });
     saveData();
 
@@ -122,6 +133,7 @@ class _TasksScreenState extends State<TasksScreen> {
           onPressed: () {
             setState(() {
               myTasks.insert(index, task);
+              myEvents.addAll(blocks);
               appearingTasks.add(task);
             });
             saveData();
@@ -144,6 +156,9 @@ class _TasksScreenState extends State<TasksScreen> {
     }
 
     final tasks = visibleTasks();
+    final unplanned = myTasks
+        .where((task) => !task.done && plannedMinutes(task) < task.minutes)
+        .toList();
 
     return Scaffold(
       body: SafeArea(
@@ -179,6 +194,7 @@ class _TasksScreenState extends State<TasksScreen> {
               ),
             ),
             buildFilterRow(),
+            if (unplanned.isNotEmpty) buildPlanAllBar(unplanned),
             const Divider(height: 1),
             Expanded(
               // the list fades in when the filter changes. The old list is
@@ -210,6 +226,9 @@ class _TasksScreenState extends State<TasksScreen> {
                           ),
                         )
                       : ListView.separated(
+                          // room at the end, so the + button never covers
+                          // the plan button of the last task
+                          padding: const EdgeInsets.only(bottom: 88),
                           itemCount: tasks.length,
                           separatorBuilder: (context, index) =>
                               const Divider(height: 1, indent: 64),
@@ -344,16 +363,29 @@ class _TasksScreenState extends State<TasksScreen> {
                         'Due ${formatShortDate(task.deadline!)}',
                         color: AppColors.red,
                       ),
+                    if (!task.done) buildPlanStatus(task),
                   ],
                 ),
               ],
             ),
-            secondary: Text(
-              formatLength(task.minutes),
-              style: const TextStyle(
-                color: AppColors.grey,
-                fontWeight: FontWeight.w500,
-              ),
+            // the length, and the plan button under it when there is
+            // something left to plan
+            secondary: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  formatLength(task.minutes),
+                  style: const TextStyle(
+                    color: AppColors.grey,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                if (!task.done && plannedMinutes(task) < task.minutes) ...[
+                  const SizedBox(height: 8),
+                  buildPlanButton(task),
+                ],
+              ],
             ),
           ),
         ),
@@ -362,6 +394,97 @@ class _TasksScreenState extends State<TasksScreen> {
   }
 
   // Small grey box, used for the label, the flexible/fixed type and the due date
+  // how much of the task is in the calendar, with a button to plan the rest
+  Widget buildPlanStatus(Task task) {
+    final planned = plannedMinutes(task);
+    if (planned >= task.minutes) return buildTag('Planned');
+    final text = planned == 0
+        ? 'Not planned yet'
+        : '${formatLength(planned)} of ${formatLength(task.minutes)} planned';
+    return buildTag(text, color: AppColors.red);
+  }
+
+  Widget buildPlanButton(Task task) {
+    return OutlinedButton.icon(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: AppColors.ink,
+        side: const BorderSide(color: AppColors.ink),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        minimumSize: const Size(0, 28),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+      ),
+      onPressed: () => planRest(task),
+      icon: const Icon(Icons.event_available, size: 14),
+      label: const Text('Plan'),
+    );
+  }
+
+  // only shown while some tasks are not (fully) in the calendar
+  Widget buildPlanAllBar(List<Task> unplanned) {
+    final count = unplanned.length;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              '$count ${count == 1 ? 'task is' : 'tasks are'} not planned yet',
+              style: const TextStyle(fontSize: 13, color: AppColors.darkGrey),
+            ),
+          ),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.ink,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(4),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              minimumSize: const Size(0, 32),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            onPressed: () => planAll(unplanned),
+            icon: const Icon(Icons.event_available, size: 16),
+            label: const Text('Plan all'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void planAll(List<Task> unplanned) {
+    var blocks = 0;
+    var notFitting = 0;
+    for (final task in unplanned) {
+      blocks += planTask(task).length;
+      if (plannedMinutes(task) < task.minutes) notFitting++;
+    }
+    setState(() {});
+    saveData();
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text([
+        'Planned $blocks ${blocks == 1 ? 'block' : 'blocks'} in the calendar',
+        if (notFitting > 0)
+          '$notFitting ${notFitting == 1 ? "doesn't" : "don't"} fully fit '
+              'before the deadline',
+      ].join(' · ')),
+    ));
+  }
+
+  void planRest(Task task) {
+    final blocks = planTask(task);
+    setState(() {});
+    saveData();
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(blocks.isEmpty
+          ? 'No free time before the deadline'
+          : 'Planned ${blocks.length} '
+              '${blocks.length == 1 ? 'block' : 'blocks'} in the calendar'),
+    ));
+  }
+
   Widget buildTag(String text, {Color color = AppColors.ink}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),

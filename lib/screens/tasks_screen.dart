@@ -156,6 +156,9 @@ class _TasksScreenState extends State<TasksScreen> {
     }
 
     final tasks = visibleTasks();
+    final unplanned = myTasks
+        .where((task) => !task.done && plannedMinutes(task) < task.minutes)
+        .toList();
 
     return Scaffold(
       body: SafeArea(
@@ -191,6 +194,7 @@ class _TasksScreenState extends State<TasksScreen> {
               ),
             ),
             buildFilterRow(),
+            if (unplanned.isNotEmpty) buildPlanAllBar(unplanned),
             const Divider(height: 1),
             Expanded(
               // the list fades in when the filter changes. The old list is
@@ -400,6 +404,58 @@ class _TasksScreenState extends State<TasksScreen> {
         label: const Text('Plan'),
       ),
     ];
+  }
+
+  // only shown while some tasks are not (fully) in the calendar
+  Widget buildPlanAllBar(List<Task> unplanned) {
+    final count = unplanned.length;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              '$count ${count == 1 ? 'task is' : 'tasks are'} not planned yet',
+              style: const TextStyle(fontSize: 13, color: AppColors.darkGrey),
+            ),
+          ),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.ink,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(4),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              minimumSize: const Size(0, 32),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            onPressed: () => planAll(unplanned),
+            icon: const Icon(Icons.event_available, size: 16),
+            label: const Text('Plan all'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void planAll(List<Task> unplanned) {
+    var blocks = 0;
+    var notFitting = 0;
+    for (final task in unplanned) {
+      blocks += planTask(task).length;
+      if (plannedMinutes(task) < task.minutes) notFitting++;
+    }
+    setState(() {});
+    saveData();
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text([
+        'Planned $blocks ${blocks == 1 ? 'block' : 'blocks'} in the calendar',
+        if (notFitting > 0)
+          '$notFitting ${notFitting == 1 ? "doesn't" : "don't"} fully fit '
+              'before the deadline',
+      ].join(' · ')),
+    ));
   }
 
   void planRest(Task task) {

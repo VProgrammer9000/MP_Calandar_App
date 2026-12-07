@@ -99,4 +99,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(blocksOf(task).length, planned);
   });
+
+  testWidgets('plan all puts every unplanned task in the calendar',
+      (tester) async {
+    await openTasks(tester);
+    expect(find.text('Plan all'), findsOneWidget);
+
+    await tester.tap(find.text('Plan all'));
+    await tester.pumpAndSettle();
+
+    // tasks with days left always fit. One due tomorrow may not, depending
+    // on the time the test runs, and then the message says so
+    final soon = DateTime.now().add(const Duration(days: 2));
+    for (final task in myTasks.where((task) => !task.done)) {
+      if (task.deadline == null || task.deadline!.isAfter(soon)) {
+        expect(blocksOf(task), isNotEmpty, reason: task.title);
+      }
+    }
+    final someDontFit = myTasks.any(
+      (task) => !task.done && plannedMinutes(task) < task.minutes,
+    );
+    expect(find.textContaining('in the calendar'), findsOneWidget);
+    expect(find.textContaining('fully fit'),
+        someDontFit ? findsOneWidget : findsNothing);
+  });
 }

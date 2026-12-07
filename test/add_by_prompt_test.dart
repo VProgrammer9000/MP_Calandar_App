@@ -25,8 +25,8 @@ MockClient fakeLlm(Map<String, dynamic> task) {
 }
 
 // Opens the prompt on a second page so we can see what it pops with
-Future<List<dynamic>> openPrompt(
-    WidgetTester tester, http.Client client) async {
+Future<List<dynamic>> openPrompt(WidgetTester tester, http.Client client,
+    {bool forEvent = false}) async {
   tester.view.physicalSize = const Size(400, 1400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -41,8 +41,9 @@ Future<List<dynamic>> openPrompt(
               await Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) =>
-                      Scaffold(body: AddByPrompt(client: client)),
+                  builder: (context) => Scaffold(
+                    body: AddByPrompt(client: client, forEvent: forEvent),
+                  ),
                 ),
               ),
             );
@@ -147,5 +148,49 @@ void main() {
 
     expect(find.text('WHAT IT READ'), findsNothing);
     expect(find.textContaining('Could not'), findsNothing);
+  });
+
+  testWidgets('an event with a time is added as one fixed block',
+      (tester) async {
+    final start =
+        addDays(dateOnly(DateTime.now()), 2).add(const Duration(hours: 19));
+    await openPrompt(
+      tester,
+      fakeLlm({
+        'title': 'Dinner with Anna',
+        'length_minutes': 180,
+        'earliest_start': start.toIso8601String(),
+        'fixed': true,
+      }),
+      forEvent: true,
+    );
+
+    expect(find.text('Dinner with Anna Friday 19:00'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField), 'Dinner Friday 19-22');
+    await tester.tap(find.text('Read it & find slots'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Fixed'), findsOneWidget);
+    expect(find.byType(CheckboxListTile), findsOneWidget);
+    await tester.tap(find.text('Add event'));
+    await tester.pumpAndSettle();
+
+    expect(myEvents.length, 1);
+    expect(myEvents.first.start, start);
+    expect(myEvents.first.end, start.add(const Duration(hours: 3)));
+  });
+
+  testWidgets('a long flexible event is not split up', (tester) async {
+    await openPrompt(
+      tester,
+      fakeLlm({'title': 'Workshop', 'length_minutes': 240}),
+      forEvent: true,
+    );
+
+    await tester.enterText(find.byType(TextFormField), 'Workshop 4h');
+    await tester.tap(find.text('Read it & find slots'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CheckboxListTile), findsOneWidget);
   });
 }

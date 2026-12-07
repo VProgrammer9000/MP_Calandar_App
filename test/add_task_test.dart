@@ -70,4 +70,22 @@ void main() {
     );
     expect(find.text('Give it a title'), findsOneWidget);
   });
+
+  testWidgets('events open on the form and can switch to text prompt',
+      (tester) async {
+    tester.view.physicalSize = const Size(375, 812);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      const MaterialApp(home: AddTaskScreen(type: AddType.event)),
+    );
+    expect(find.text('location'), findsOneWidget);
+    expect(find.text('Read it & find slots'), findsNothing);
+
+    await tester.tap(find.text('Text prompt'));
+    await tester.pumpAndSettle();
+    expect(find.text('Read it & find slots'), findsOneWidget);
+    expect(find.text('Meeting tomorrow 10-11'), findsOneWidget);
+  });
 }

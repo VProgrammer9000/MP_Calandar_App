@@ -15,6 +15,11 @@ const _examplePrompts = [
   'Gym 3x this week',
 ];
 
+const _exampleEventPrompts = [
+  'Dinner with Anna Friday 19:00',
+  'Meeting tomorrow 10-11',
+];
+
 // Dark block button used for the main actions on this page
 final _blackButtonStyle = TextButton.styleFrom(
   backgroundColor: AppColors.ink,
@@ -26,11 +31,13 @@ final _blackButtonStyle = TextButton.styleFrom(
 );
 
 // 1g: the user describes the task in their own words, the assistant reads it
-// and proposes time slots that can be added to the calendar
+// and proposes time slots that can be added to the calendar. Works the same
+// for events from the calendar page, they just become one block.
 class AddByPrompt extends StatefulWidget {
   // only used by the tests, so they don't call the real API
   final http.Client? client;
-  const AddByPrompt({super.key, this.client});
+  final bool forEvent;
+  const AddByPrompt({super.key, this.client, this.forEvent = false});
 
   @override
   State<AddByPrompt> createState() => _AddByPromptState();
@@ -66,10 +73,15 @@ class _AddByPromptState extends State<AddByPrompt> {
     });
 
     try {
-      final task = await readTaskFromPrompt(prompt, client: widget.client);
+      final settings = mySettings.value;
+      var task = await readTaskFromPrompt(
+        prompt,
+        client: widget.client,
+        isEvent: widget.forEvent,
+      );
+      if (widget.forEvent) task = _asOneBlock(task, settings);
       final taskWithId =
           task.id == null ? task.withId(newModelId('task')) : task;
-      final settings = mySettings.value;
       final slots = findSlots(
         taskWithId,
         myEvents,
@@ -91,6 +103,25 @@ class _AddByPromptState extends State<AddByPrompt> {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  // an event is never split up, even when it is long
+  TaskDraft _asOneBlock(TaskDraft task, AppSettings settings) {
+    final length =
+        task.length ?? Duration(minutes: settings.defaultTaskMinutes);
+    return TaskDraft(
+      id: task.id,
+      title: task.title,
+      description: task.description,
+      location: task.location,
+      earliestStart: task.earliestStart,
+      deadline: task.deadline,
+      length: length,
+      splitInto: length,
+      label: task.label,
+      fixed: task.fixed,
+      priority: task.priority,
+    );
   }
 
   void _addPickedSlots() {
@@ -143,7 +174,8 @@ class _AddByPromptState extends State<AddByPrompt> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            for (final example in _examplePrompts)
+            for (final example
+                in widget.forEvent ? _exampleEventPrompts : _examplePrompts)
               TextButton(
                 style: TextButton.styleFrom(
                   backgroundColor: AppColors.field,
@@ -207,8 +239,10 @@ class _AddByPromptState extends State<AddByPrompt> {
             style: _blackButtonStyle,
             onPressed: _pickedSlots.isEmpty ? null : _addPickedSlots,
             child: Text(
-              'Add ${_pickedSlots.length} '
-              '${_pickedSlots.length == 1 ? 'block' : 'blocks'}',
+              widget.forEvent
+                  ? 'Add event'
+                  : 'Add ${_pickedSlots.length} '
+                      '${_pickedSlots.length == 1 ? 'block' : 'blocks'}',
             ),
           ),
         ],

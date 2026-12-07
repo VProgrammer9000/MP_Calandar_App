@@ -175,15 +175,22 @@ LlmException _allUsedUp() =>
     LlmException('The assistant has used all its free requests for today. '
         'Try again tomorrow.');
 
-// Asks the LLM to pick out the task details from what the user wrote
+// Asks the LLM to pick out the task details from what the user wrote.
+// With isEvent it reads an event, like a meeting or a class, instead.
 Future<TaskDraft> readTaskFromPrompt(
   String prompt, {
   DateTime? now,
   http.Client? client,
+  bool isEvent = false,
 }) async {
+  final today = now ?? DateTime.now();
   final answer = await askLlm(
     [
-      {'role': 'system', 'content': buildReadTaskPrompt(now ?? DateTime.now())},
+      {
+        'role': 'system',
+        'content':
+            isEvent ? buildReadEventPrompt(today) : buildReadTaskPrompt(today),
+      },
       {'role': 'user', 'content': prompt},
     ],
     wantJson: true,
@@ -208,6 +215,24 @@ ${_todayLine(now)}
 
 Respond only with JSON with exactly these keys:
 ${_taskRules()}''';
+}
+
+String buildReadEventPrompt(DateTime now) {
+  return '''
+You read an event that a user wrote for their calendar app, like a meeting, a
+class, an appointment or dinner with friends.
+${_todayLine(now)}
+
+Respond only with JSON with exactly these keys:
+${_taskRules()}
+More rules for events:
+- An event is one block, so split_minutes is null.
+- If the user gave a time, fixed is true and that time goes in earliest_start.
+- "14-16" or "from 2 to 4pm" means earliest_start at 14:00 and length_minutes
+  120.
+- If only a day is said, earliest_start is that day at 00:00, deadline is that
+  day at 23:59 and fixed is false.
+''';
 }
 
 String _todayLine(DateTime now) {

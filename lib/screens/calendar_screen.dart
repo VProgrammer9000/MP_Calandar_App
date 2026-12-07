@@ -149,7 +149,33 @@ class _CalendarScreenState extends State<CalendarScreen> {
         saveData();
       },
       onDelete: () => _deleteEvent(event),
+      onDoneChanged: taskOf(event) == null
+          ? null
+          : (done) => _setTaskDone(taskOf(event)!, done),
     );
+  }
+
+  // from the event sheet, the same as the checkbox on the task list
+  void _setTaskDone(Task task, bool done) {
+    var message = '';
+    setState(() {
+      if (done) {
+        final removed = finishTask(task);
+        message = removed == 0
+            ? '"${task.title}" is done'
+            : '"${task.title}" is done, $removed planned '
+                '${removed == 1 ? 'block was' : 'blocks were'} taken out';
+      } else {
+        final blocks = reopenTask(task);
+        message = blocks.isEmpty
+            ? '"${task.title}" is not done anymore'
+            : '"${task.title}" is planned again';
+      }
+    });
+    saveData();
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _openAddTask() async {

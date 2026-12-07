@@ -26,6 +26,9 @@ class _TasksScreenState extends State<TasksScreen> {
   String selectedFilter = 'All';
   // tasks that were just added, they fade in instead of popping up
   final Set<Task> appearingTasks = {};
+  // rows that were just planned light up for a moment, so pressing plan
+  // shows on the task itself and not only in the message at the bottom
+  final Set<Task> justPlanned = {};
 
   // 360 -> "6h", 90 -> "1h 30m", 15 -> "15m"
   String formatLength(int minutes) {
@@ -255,7 +258,8 @@ class _TasksScreenState extends State<TasksScreen> {
                 side: BorderSide.none,
                 labelStyle: TextStyle(
                   fontWeight: FontWeight.w500,
-                  color: filter == selectedFilter ? Colors.white : AppColors.ink,
+                  color:
+                      filter == selectedFilter ? Colors.white : AppColors.ink,
                 ),
                 onSelected: (selected) {
                   setState(() {
@@ -286,94 +290,105 @@ class _TasksScreenState extends State<TasksScreen> {
         // hold a task to edit it
         child: PressScale(
           onLongPress: () => editTask(task),
-          child: CheckboxListTile(
-            value: task.done,
-            controlAffinity: ListTileControlAffinity.leading,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            onChanged: (value) {
-              setState(() {
-                task.done = value ?? false;
-              });
-              saveData();
-            },
-            // done tasks fade to grey and a line is drawn through the title
-            title: Align(
-              alignment: Alignment.centerLeft,
-              child: Stack(
-                children: [
-                  Builder(
-                    builder: (context) => AnimatedDefaultTextStyle(
-                      duration: const Duration(milliseconds: 250),
-                      curve: Curves.easeOut,
-                      style: DefaultTextStyle.of(context).style.copyWith(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w500,
-                            color: task.done ? AppColors.grey : AppColors.ink,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 400),
+            curve: Curves.easeOut,
+            color: justPlanned.contains(task)
+                ? AppColors.redLight
+                : Colors.transparent,
+            // own Material so the tap ripple shows on top of the highlight
+            child: Material(
+              type: MaterialType.transparency,
+              child: CheckboxListTile(
+                value: task.done,
+                controlAffinity: ListTileControlAffinity.leading,
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                onChanged: (value) => setDone(task, value ?? false),
+                // done tasks fade to grey and a line is drawn through the title
+                title: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Stack(
+                    children: [
+                      Builder(
+                        builder: (context) => AnimatedDefaultTextStyle(
+                          duration: const Duration(milliseconds: 250),
+                          curve: Curves.easeOut,
+                          style: DefaultTextStyle.of(context).style.copyWith(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w500,
+                                color:
+                                    task.done ? AppColors.grey : AppColors.ink,
+                              ),
+                          child: Text(task.title),
+                        ),
+                      ),
+                      Positioned.fill(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: AnimatedFractionallySizedBox(
+                            duration: const Duration(milliseconds: 250),
+                            curve: Curves.easeOut,
+                            widthFactor: task.done ? 1 : 0,
+                            child:
+                                Container(height: 1.5, color: AppColors.grey),
                           ),
-                      child: Text(task.title),
-                    ),
-                  ),
-                  Positioned.fill(
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: AnimatedFractionallySizedBox(
-                        duration: const Duration(milliseconds: 250),
-                        curve: Curves.easeOut,
-                        widthFactor: task.done ? 1 : 0,
-                        child: Container(height: 1.5, color: AppColors.grey),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
-                ],
-              ),
-            ),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (task.description.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(task.description, style: const TextStyle(color: AppColors.grey)),
-                ],
-                if (task.location != null && task.location!.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(task.location!, style: const TextStyle(color: AppColors.grey)),
-                ],
-                const SizedBox(height: 8),
-                // Wrap so the tags go to a new line on small screens
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
+                ),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (task.label != null) buildTag(task.label!),
-                    buildTag(task.fixed ? 'Fixed' : 'Flexible'),
-                    if (task.deadline != null)
-                      buildTag(
-                        'Due ${formatShortDate(task.deadline!)}',
-                        color: AppColors.red,
-                      ),
-                    if (!task.done) buildPlanStatus(task),
+                    if (task.description.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(task.description,
+                          style: const TextStyle(color: AppColors.grey)),
+                    ],
+                    if (task.location != null && task.location!.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(task.location!,
+                          style: const TextStyle(color: AppColors.grey)),
+                    ],
+                    const SizedBox(height: 8),
+                    // Wrap so the tags go to a new line on small screens
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: [
+                        if (task.label != null) buildTag(task.label!),
+                        buildTag(task.fixed ? 'Fixed' : 'Flexible'),
+                        if (task.deadline != null)
+                          buildTag(
+                            'Due ${formatShortDate(task.deadline!)}',
+                            color: AppColors.red,
+                          ),
+                        if (!task.done) buildPlanStatus(task),
+                      ],
+                    ),
                   ],
                 ),
-              ],
-            ),
-            // the length, and the plan button under it when there is
-            // something left to plan
-            secondary: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  formatLength(task.minutes),
-                  style: const TextStyle(
-                    color: AppColors.grey,
-                    fontWeight: FontWeight.w500,
-                  ),
+                // the length, and the plan button under it when there is
+                // something left to plan
+                secondary: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      formatLength(task.minutes),
+                      style: const TextStyle(
+                        color: AppColors.grey,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    if (!task.done && plannedMinutes(task) < task.minutes) ...[
+                      const SizedBox(height: 8),
+                      buildPlanButton(task),
+                    ],
+                  ],
                 ),
-                if (!task.done && plannedMinutes(task) < task.minutes) ...[
-                  const SizedBox(height: 8),
-                  buildPlanButton(task),
-                ],
-              ],
+              ),
             ),
           ),
         ),
@@ -442,15 +457,57 @@ class _TasksScreenState extends State<TasksScreen> {
     );
   }
 
+  // done takes the coming blocks out of the calendar, not done plans the
+  // missing time again
+  void setDone(Task task, bool done) {
+    var message = '';
+    setState(() {
+      if (done) {
+        final removed = finishTask(task);
+        if (removed > 0) {
+          message = 'Done. $removed planned '
+              '${removed == 1 ? 'block was' : 'blocks were'} taken out of '
+              'the calendar';
+        }
+      } else {
+        final blocks = reopenTask(task);
+        if (blocks.isNotEmpty) {
+          message = 'Planned again for ${formatShortDate(blocks.first.start)} '
+              'at ${formatTime(blocks.first.start)}';
+        }
+      }
+    });
+    saveData();
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    if (message.isNotEmpty) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
+
+  // lights up the rows for a moment
+  void showPlanned(List<Task> tasks) {
+    setState(() => justPlanned.addAll(tasks));
+    Future.delayed(const Duration(milliseconds: 1200), () {
+      if (!mounted) return;
+      setState(() => justPlanned.removeAll(tasks));
+    });
+  }
+
   void planAll(List<Task> unplanned) {
     var blocks = 0;
     var notFitting = 0;
+    final planned = <Task>[];
     for (final task in unplanned) {
-      blocks += planTask(task).length;
+      final newBlocks = planTask(task);
+      blocks += newBlocks.length;
+      if (newBlocks.isNotEmpty) planned.add(task);
       if (plannedMinutes(task) < task.minutes) notFitting++;
     }
-    setState(() {});
+    showPlanned(planned);
     saveData();
+    // the message shows right away, not after the one before it
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text([
         'Planned $blocks ${blocks == 1 ? 'block' : 'blocks'} in the calendar',
@@ -463,14 +520,30 @@ class _TasksScreenState extends State<TasksScreen> {
 
   void planRest(Task task) {
     final blocks = planTask(task);
-    setState(() {});
+    if (blocks.isEmpty) {
+      setState(() {});
+    } else {
+      showPlanned([task]);
+    }
     saveData();
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(blocks.isEmpty
-          ? 'No free time before the deadline'
-          : 'Planned ${blocks.length} '
-              '${blocks.length == 1 ? 'block' : 'blocks'} in the calendar'),
-    ));
+
+    String message;
+    if (blocks.isEmpty) {
+      message = 'No free time for "${task.title}" before the deadline';
+    } else {
+      // tells when, so the user knows where to look in the calendar
+      final first = blocks.reduce((a, b) => a.start.isBefore(b.start) ? a : b);
+      message = 'Planned for ${formatShortDate(first.start)} '
+          'at ${formatTime(first.start)}';
+      if (blocks.length > 1) {
+        message += ' and ${blocks.length - 1} more '
+            '${blocks.length == 2 ? 'time' : 'times'}';
+      }
+    }
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
   }
 
   Widget buildTag(String text, {Color color = AppColors.ink}) {

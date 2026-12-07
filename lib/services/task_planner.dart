@@ -21,6 +21,40 @@ bool isFinished(CalendarEvent event) {
   return false;
 }
 
+// The task the block belongs to, null for a one-off event
+Task? taskOf(CalendarEvent event) {
+  for (final task in myTasks) {
+    if (task.id == event.taskId) return task;
+  }
+  return null;
+}
+
+// Blocks taken out when a task was ticked done, so unticking it in the same
+// session knows the task was planned before
+final Set<String> _hadBlocks = {};
+
+// Ticking a task done: the blocks that haven't started yet are taken out, so
+// that time is free again. The ones that already happened stay and show as
+// finished. Gives back how many were taken out.
+int finishTask(Task task) {
+  task.done = true;
+  final now = DateTime.now();
+  final future = myEvents
+      .where((event) => event.taskId == task.id && event.start.isAfter(now))
+      .toList();
+  if (future.isNotEmpty) _hadBlocks.add(task.id);
+  myEvents.removeWhere(future.contains);
+  return future.length;
+}
+
+// Unticking it again: if the task was in the calendar, the time that is
+// missing now is planned again. A task that was never planned stays that way.
+List<CalendarEvent> reopenTask(Task task) {
+  task.done = false;
+  final wasPlanned = _hadBlocks.remove(task.id) || blocksOf(task).isNotEmpty;
+  return wasPlanned ? planTask(task) : [];
+}
+
 int plannedMinutes(Task task) => blocksOf(task).fold(
       0,
       (sum, block) => sum + block.end.difference(block.start).inMinutes,

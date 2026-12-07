@@ -13,6 +13,7 @@ void showEventDetailSheet(
   required CalendarEvent event,
   required ValueChanged<CalendarEvent> onSave,
   required VoidCallback onDelete,
+  ValueChanged<bool>? onDoneChanged,
 }) {
   showModalBottomSheet(
     context: context,
@@ -21,6 +22,7 @@ void showEventDetailSheet(
       event: event,
       onSave: onSave,
       onDelete: onDelete,
+      onDoneChanged: onDoneChanged,
     ),
   );
 }
@@ -29,12 +31,16 @@ class EventDetailSheet extends StatefulWidget {
   final CalendarEvent event;
   final ValueChanged<CalendarEvent> onSave;
   final VoidCallback onDelete;
+  // only set when the block belongs to a task, then the whole task can be
+  // ticked done from here
+  final ValueChanged<bool>? onDoneChanged;
 
   const EventDetailSheet({
     super.key,
     required this.event,
     required this.onSave,
     required this.onDelete,
+    this.onDoneChanged,
   });
 
   @override
@@ -306,6 +312,24 @@ class _EventDetailSheetState extends State<EventDetailSheet> {
                   child: const Text('Save'),
                 ),
               ),
+              if (widget.onDoneChanged != null) ...[
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      Navigator.pop(context);
+                      widget.onDoneChanged!(!isFinished(event));
+                    },
+                    icon: Icon(isFinished(event)
+                        ? Icons.undo
+                        : Icons.check_circle_outline),
+                    label: Text(isFinished(event)
+                        ? 'Mark task not done'
+                        : 'Mark task done'),
+                  ),
+                ),
+              ],
               Align(
                 alignment: Alignment.centerLeft,
                 child: TextButton(

@@ -106,6 +106,8 @@ class _TasksScreenState extends State<TasksScreen> {
     setState(() {
       myTasks[index] = edited;
       appearingTasks.add(edited);
+      // blocks that haven't started get the new title, length and deadline
+      replanTask(edited);
     });
     saveData();
     forgetAppearing(edited);

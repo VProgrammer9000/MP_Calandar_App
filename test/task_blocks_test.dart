@@ -59,4 +59,28 @@ void main() {
     expect(blocksOf(task), isNotEmpty);
     expect(find.textContaining('in the calendar'), findsOneWidget);
   });
+
+  testWidgets('editing a task changes its blocks too', (tester) async {
+    await openTasks(tester);
+    final task = myTasks.firstWhere((task) => !task.done);
+    planTask(task);
+    await tester.pumpWidget(const MaterialApp(home: TasksScreen()));
+
+    await tester.longPress(find.text(task.title));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextFormField, task.title),
+      'Renamed task',
+    );
+    await tester.ensureVisible(find.text('Save changes'));
+    await tester.tap(find.text('Save changes'));
+    await tester.pumpAndSettle();
+
+    final edited = myTasks.firstWhere((t) => t.id == task.id);
+    expect(blocksOf(edited), isNotEmpty);
+    expect(
+      blocksOf(edited).every((block) => block.title == 'Renamed task'),
+      true,
+    );
+  });
 }

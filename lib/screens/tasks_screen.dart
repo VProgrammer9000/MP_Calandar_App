@@ -4,6 +4,7 @@ import '../data/sample_data.dart';
 import '../models/task.dart';
 import '../models/task_draft.dart';
 import '../services/storage_service.dart';
+import '../services/task_planner.dart';
 import '../theme/app_theme.dart';
 import '../utils/dates.dart';
 import '../widgets/add_task_form.dart';
@@ -72,6 +73,10 @@ class _TasksScreenState extends State<TasksScreen> {
       // the first one ends up at the top, in the order of the photo
       myTasks.insertAll(0, tasks);
       appearingTasks.addAll(tasks);
+      // put them in the calendar. The text prompt already added its blocks
+      for (final task in tasks) {
+        if (blocksOf(task).isEmpty) planTask(task);
+      }
     });
     saveData();
     tasks.forEach(forgetAppearing);

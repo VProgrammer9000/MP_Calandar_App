@@ -1,0 +1,48 @@
+import 'package:chrono/data/sample_data.dart';
+import 'package:chrono/models/calendar_event.dart';
+import 'package:chrono/screens/tasks_screen.dart';
+import 'package:chrono/services/task_planner.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+// The tasks page keeps each task and its blocks in the calendar together
+void main() {
+  late List<CalendarEvent> eventsBefore;
+
+  setUp(() {
+    eventsBefore = List.of(myEvents);
+    myTasks
+      ..clear()
+      ..addAll(sampleTasks());
+  });
+  tearDown(() {
+    myEvents
+      ..clear()
+      ..addAll(eventsBefore);
+  });
+
+  Future<void> openTasks(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const MaterialApp(home: TasksScreen()));
+  }
+
+  testWidgets('a task added with the form is put in the calendar',
+      (tester) async {
+    await openTasks(tester);
+
+    await tester.tap(find.byIcon(Icons.add));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Form'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).first, 'Write essay');
+    await tester.ensureVisible(find.text('Add task'));
+    await tester.tap(find.text('Add task'));
+    await tester.pumpAndSettle();
+
+    final task = myTasks.firstWhere((task) => task.title == 'Write essay');
+    expect(blocksOf(task), isNotEmpty);
+    expect(plannedMinutes(task), task.minutes);
+  });
+}

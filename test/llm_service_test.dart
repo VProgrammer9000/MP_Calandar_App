@@ -144,7 +144,8 @@ void main() {
     }
 
     expect(await errorFor(401), contains('API key'));
-    expect(await errorFor(429), contains('used all its free requests'));
+    expect(await errorFor(429), contains('Too many requests'));
+    expect(await errorFor(402), contains('used all its requests'));
     expect(await errorFor(500), contains('500'));
   });
 
@@ -204,7 +205,7 @@ void main() {
 
     test('tries the next key when one has used up its requests', () async {
       final used = <String>[];
-      final client = keyClient({'a': http.Response('{}', 429)}, used);
+      final client = keyClient({'a': http.Response(dailyLimit, 429)}, used);
 
       expect(await askLlm([], client: client, keys: ['a', 'b']), 'ok');
       expect(used, ['a', 'b']);
@@ -213,6 +214,42 @@ void main() {
       used.clear();
       await askLlm([], client: client, keys: ['a', 'b']);
       expect(used, ['b']);
+    });
+
+    test('the limit per minute does not use up the key for the day',
+        () async {
+      final used = <String>[];
+      final perMinute = jsonEncode({
+        'error': {
+          'code': 429,
+          'message': 'Rate limit exceeded: free-models-per-min.',
+        },
+      });
+      final client = keyClient({
+        'a': http.Response(perMinute, 429),
+        'b': http.Response(perMinute, 429),
+      }, used);
+
+      await expectLater(
+        askLlm([], client: client, keys: ['a', 'b']),
+        throwsA(isA<LlmException>().having(
+            (e) => e.message, 'message', contains('Wait a minute'))),
+      );
+      expect(used, ['a', 'b']);
+
+      // both keys are tried again on the next message
+      used.clear();
+      await expectLater(askLlm([], client: client, keys: ['a', 'b']),
+          throwsA(isA<LlmException>()));
+      expect(used, ['a', 'b']);
+    });
+
+    test('a key that is out of credit is skipped', () async {
+      final used = <String>[];
+      final client = keyClient({'a': http.Response('{}', 402)}, used);
+
+      expect(await askLlm([], client: client, keys: ['a', 'b']), 'ok');
+      expect(used, ['a', 'b']);
     });
 
     test('a key that is not valid is skipped', () async {
@@ -244,11 +281,11 @@ void main() {
     test('says so when all keys have used up their requests', () async {
       final used = <String>[];
       final client = keyClient({
-        'a': http.Response('{}', 429),
-        'b': http.Response('{}', 401),
+        'a': http.Response(dailyLimit, 429),
+        'b': http.Response('{}', 402),
       }, used);
       final limit = throwsA(isA<LlmException>().having(
-          (e) => e.message, 'message', contains('used all its free requests')));
+          (e) => e.message, 'message', contains('used all its requests')));
 
       await expectLater(askLlm([], client: client, keys: ['a', 'b']), limit);
       expect(used, ['a', 'b']);
@@ -271,3 +308,12 @@ http.Response fakeResponse(String answer) {
   });
   return http.Response.bytes(utf8.encode(body), 200);
 }
+
+// what OpenRouter sends when a free key has used its requests for today
+final dailyLimit = jsonEncode({
+  'error': {
+    'code': 429,
+    'message': 'Rate limit exceeded: free-models-per-day. '
+        'Add 10 credits to unlock 1000 free model requests per day',
+  },
+});

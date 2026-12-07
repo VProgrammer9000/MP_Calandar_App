@@ -77,6 +77,12 @@ bool _isBusyUpstream(http.Response response) {
   }
 }
 
+// OpenRouter has a limit per minute and one per day. Only the daily one
+// means the key is done for today, its message says "per-day"
+bool _isDailyLimit(http.Response response) =>
+    response.body.toLowerCase().contains('per-day') ||
+    response.body.toLowerCase().contains('per day');
+
 // Sends the messages to the LLM and gives back the text of its answer.
 // The content of a message is a string, or a list of parts when it has a
 // photo. models is the list to try in order, the normal ones if not given.
@@ -115,8 +121,10 @@ Future<String> askLlm(
     late http.Response response;
     // if no key worked, the user is told about the limit before a bad key
     var hitLimit = false;
+    var tooFast = false;
     for (final key in keysToTry) {
-      // free models can be slow, some answers took over a minute when we tried
+      // free models can be slow, but waiting longer than this feels broken.
+      // It is also how long it takes to notice the wifi went off
       response = await httpClient
           .post(
             Uri.parse(openRouterUrl),
@@ -126,19 +134,30 @@ Future<String> askLlm(
             },
             body: jsonEncode(body),
           )
-          .timeout(const Duration(seconds: 120));
+          .timeout(const Duration(seconds: 60));
 
       if (response.statusCode == 429 && _isBusyUpstream(response)) {
         throw LlmException(
             'The free AI models are busy right now. Try again in a minute.');
       }
-      if (response.statusCode != 401 && response.statusCode != 429) break;
+      // 402 means the key has no credit left
+      if (![401, 402, 429].contains(response.statusCode)) break;
+      // too many requests in one minute, the key works again soon, so it is
+      // not marked as used up. The next key is tried
+      if (response.statusCode == 429 && !_isDailyLimit(response)) {
+        tooFast = true;
+        continue;
+      }
       // this key can't be used today, try the next one
-      if (response.statusCode == 429) hitLimit = true;
+      if (response.statusCode != 401) hitLimit = true;
       _usedUpKeys[key] = _todayUtc();
     }
 
-    if (response.statusCode == 401 || response.statusCode == 429) {
+    if ([401, 402, 429].contains(response.statusCode)) {
+      if (tooFast) {
+        throw LlmException(
+            'Too many requests right now. Wait a minute and try again.');
+      }
       throw hitLimit ? _allUsedUp() : LlmException('The API key is not valid.');
     }
     if (response.statusCode != 200) {
@@ -172,7 +191,7 @@ Future<String> askLlm(
 }
 
 LlmException _allUsedUp() =>
-    LlmException('The assistant has used all its free requests for today. '
+    LlmException('The assistant has used all its requests for today. '
         'Try again tomorrow.');
 
 // Asks the LLM to pick out the task details from what the user wrote

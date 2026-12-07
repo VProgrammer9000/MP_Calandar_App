@@ -29,26 +29,39 @@ void main() {
   });
 
   test('a draft from the form becomes a task with blocks', () {
-    final tasks = addNewTasks(TaskDraft(
-      title: 'Study',
-      length: const Duration(hours: 2),
-      earliestStart: tomorrow,
-      deadline: addDays(tomorrow, 3),
-    ));
+    final tasks = addNewTasks(
+      TaskDraft(
+        title: 'Study',
+        length: const Duration(hours: 2),
+        earliestStart: tomorrow,
+        deadline: addDays(tomorrow, 3),
+      ),
+      plan: true,
+    );
 
     expect(tasks.single.title, 'Study');
     expect(myTasks.first, tasks.single);
     expect(plannedMinutes(tasks.single), 120);
   });
 
+  test('without plan the task is only added to the list', () {
+    final tasks = addNewTasks(const TaskDraft(title: 'Study'));
+
+    expect(myTasks.single, tasks.single);
+    expect(blocksOf(tasks.single), isEmpty);
+  });
+
   test('a fixed draft is one block at its start', () {
     final start = tomorrow.add(const Duration(hours: 10));
-    final tasks = addNewTasks(TaskDraft(
-      title: 'Meeting',
-      length: const Duration(hours: 1),
-      earliestStart: start,
-      fixed: true,
-    ));
+    final tasks = addNewTasks(
+      TaskDraft(
+        title: 'Meeting',
+        length: const Duration(hours: 1),
+        earliestStart: start,
+        fixed: true,
+      ),
+      plan: true,
+    );
 
     final blocks = blocksOf(tasks.single);
     expect(blocks.single.start, start);

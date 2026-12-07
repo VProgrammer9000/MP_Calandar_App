@@ -131,8 +131,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
       MaterialPageRoute(builder: (context) => const AddTaskScreen()),
     );
     if (!mounted) return;
-    // the same as adding from the task list, so it shows up there too
-    setState(() => addNewTasks(result));
+    // the same as adding from the task list, so it shows up there too.
+    // Added from the calendar, so it goes in the calendar right away
+    setState(() => addNewTasks(result, plan: true));
     saveData();
   }
 

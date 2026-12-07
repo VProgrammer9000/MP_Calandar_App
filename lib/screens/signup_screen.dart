@@ -91,7 +91,7 @@ class _SignupScreenState extends State<SignupScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                AuthHeader(isSignUp: true, onSwitch: _goToLogin),
+                const AuthHeader(),
                 const SizedBox(height: 32),
                 Text(
                   'Create an account',

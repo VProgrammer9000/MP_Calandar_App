@@ -2,24 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
-// The top of the login and sign up screens (1b): the logo and the two
-// buttons to switch between logging in and signing up
+// The top of the login and sign up screens (1b): the logo. Switching between
+// logging in and signing up is done with the link at the bottom
 class AuthHeader extends StatelessWidget {
-  final bool isSignUp;
-  final VoidCallback onSwitch;
-
-  const AuthHeader({super.key, required this.isSignUp, required this.onSwitch});
+  const AuthHeader({super.key});
 
   @override
   Widget build(BuildContext context) {
-    Widget tab(String text, bool isSelected) {
-      return Expanded(
-        child: isSelected
-            ? FilledButton(onPressed: () {}, child: Text(text))
-            : OutlinedButton(onPressed: onSwitch, child: Text(text)),
-      );
-    }
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -47,14 +36,6 @@ class AuthHeader extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         const Divider(),
-        const SizedBox(height: 24),
-        Row(
-          children: [
-            tab('Log in', !isSignUp),
-            const SizedBox(width: 12),
-            tab('Sign up', isSignUp),
-          ],
-        ),
       ],
     );
   }

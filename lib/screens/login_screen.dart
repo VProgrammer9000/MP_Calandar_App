@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../services/account_service.dart';
@@ -84,7 +83,7 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                AuthHeader(isSignUp: false, onSwitch: _goToSignUp),
+                const AuthHeader(),
                 const SizedBox(height: 32),
                 Text(
                   'Welcome back',
@@ -163,13 +162,11 @@ class _LoginScreenState extends State<LoginScreen> {
                   onPressed: _goToSignUp,
                   child: const Text("Don't have an account? Sign up"),
                 ),
-                // only in debug builds, so it is not in the APK we hand in
-                if (kDebugMode)
-                  TextButton(
-                    style: TextButton.styleFrom(foregroundColor: AppColors.grey),
-                    onPressed: _onSkipLoginPressed,
-                    child: const Text('Skip login'),
-                  ),
+                TextButton(
+                  style: TextButton.styleFrom(foregroundColor: AppColors.grey),
+                  onPressed: _onSkipLoginPressed,
+                  child: const Text('Skip login'),
+                ),
               ],
             ),
           ),

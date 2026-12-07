@@ -69,6 +69,7 @@ Future<ChatPlan> planChanges(
       {'role': 'user', 'content': message},
     ],
     wantJson: true,
+    thinkMore: true,
     client: client,
   );
 
@@ -103,7 +104,126 @@ Future<ChatPlan> planChanges(
     }
   }
 
-  return ChatPlan(reply: reply.trim(), changes: changes, skipped: skipped);
+  // the LLM is not always good with times, so moves that still overlap
+  // something get the next free time here
+  final checked = fixOverlaps(changes, allEvents, now);
+  skipped += changes.length - checked.length;
+  var text = reply.trim();
+  final timesChanged = checked.any((c) =>
+      c.type == ChangeType.move &&
+      !changes.any((old) => old.event == c.event && old.start == c.start));
+  if (timesChanged) {
+    text += ' Some times were changed so nothing overlaps, '
+        'check them before you accept.';
+  }
+
+  return ChatPlan(reply: text, changes: checked, skipped: skipped);
+}
+
+// Gives back the changes, but a move that overlaps another event gets the
+// first free time of the same length on that day or the days after. If there
+// is none the move is left out. Adds are not changed, the user usually said the time.
+List<CalendarChange> fixOverlaps(
+    List<CalendarChange> changes, List<CalendarEvent> events, DateTime now) {
+  // the calendar as it will be, without the moved and deleted events
+  final busy = <CalendarEvent>[];
+  for (final event in events) {
+    if (!changes.any((c) => c.event == event)) busy.add(event);
+  }
+  for (final change in changes) {
+    if (change.type == ChangeType.add) {
+      busy.add(CalendarEvent(
+          title: change.title, start: change.start!, end: change.end!));
+    }
+  }
+
+  final result = <CalendarChange>[];
+  for (final change in changes) {
+    if (change.type != ChangeType.move) {
+      result.add(change);
+      continue;
+    }
+    final length = change.end!.difference(change.start!);
+    final start = _freeTimeOnDay(change.start!, length, busy, now);
+    if (start == null) {
+      debugPrint('Left out a move, no free time: ${change.describe()}');
+      continue;
+    }
+    busy.add(CalendarEvent(
+        title: change.title, start: start, end: start.add(length)));
+    result.add(CalendarChange(
+      type: ChangeType.move,
+      title: change.title,
+      event: change.event,
+      start: start,
+      end: start.add(length),
+    ));
+  }
+  return result;
+}
+
+bool _overlapsAny(DateTime start, DateTime end, List<CalendarEvent> busy) {
+  return busy.any((e) => start.isBefore(e.end) && end.isAfter(e.start));
+}
+
+// The time the LLM picked if it is free, otherwise the first free time after
+// it that day, otherwise the first free time earlier that day. If that day is
+// full the next days are tried, at most a week.
+DateTime? _freeTimeOnDay(
+    DateTime wanted, Duration length, List<CalendarEvent> busy, DateTime now) {
+  final settings = mySettings.value;
+  for (var i = 0; i < 7; i++) {
+    final day = addDays(dateOnly(wanted), i);
+    final dayStart = day.add(Duration(minutes: settings.workStartMinutes));
+    final dayEnd = day.add(Duration(minutes: settings.workEndMinutes));
+    final tryFrom = i == 0 ? [wanted, dayStart] : [dayStart];
+    for (final from in tryFrom) {
+      var time = from;
+      while (!time.add(length).isAfter(dayEnd)) {
+        final free = !time.isBefore(dayStart) &&
+            time.isAfter(now) &&
+            !_overlapsAny(time, time.add(length), busy);
+        if (free) return time;
+        time = time.add(const Duration(minutes: 15));
+      }
+    }
+  }
+  return null;
+}
+
+// The free times inside the working hours for the next week, so the LLM can
+// pick one instead of working them out itself (it often got that wrong)
+String freeTimesText(
+    List<CalendarEvent> events, DateTime now, AppSettings settings) {
+  final lines = <String>[];
+  for (var i = 0; i < 7; i++) {
+    final day = addDays(dateOnly(now), i);
+    var time = day.add(Duration(minutes: settings.workStartMinutes));
+    final dayEnd = day.add(Duration(minutes: settings.workEndMinutes));
+    // today only from the next quarter hour
+    final nextQuarter = DateTime(
+        now.year, now.month, now.day, now.hour, (now.minute + 14) ~/ 15 * 15);
+    if (time.isBefore(nextQuarter)) time = nextQuarter;
+
+    final dayEvents = events
+        .where((e) => e.start.isBefore(dayEnd) && e.end.isAfter(time))
+        .toList()
+      ..sort((a, b) => a.start.compareTo(b.start));
+    final free = <String>[];
+    for (final event in dayEvents) {
+      if (event.start.difference(time).inMinutes >= 30) {
+        free.add('${formatTime(time)}-${formatTime(event.start)}');
+      }
+      if (event.end.isAfter(time)) time = event.end;
+    }
+    if (dayEnd.difference(time).inMinutes >= 30) {
+      free.add('${formatTime(time)}-${formatTime(dayEnd)}');
+    }
+    final weekday = weekdayNames[day.weekday - 1];
+    lines.add('$weekday ${_formatDate(day)}: '
+        '${free.isEmpty ? 'no free time' : free.join(', ')}');
+  }
+  return lines.join('\n');
 }
 
 // The settings are what the user picked on the settings page, so changing
@@ -145,6 +265,12 @@ the calendar above with the same title. Use the tasks to answer questions,
 like what is due soon. Don't add, move or delete anything for a task unless
 the user asks for it:
 $taskLines
+
+These are the free times in the next days, inside the working hours. Put new
+events and moved flexible events only in a free time where they fit
+completely, unless the user asks for a specific time. The time of an event
+you move or delete becomes free too:
+${freeTimesText(events, now, settings)}
 
 Respond only with JSON with exactly these keys, in this order:
 - "changes": a list of changes to the calendar, empty if nothing should change

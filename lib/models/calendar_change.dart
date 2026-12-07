@@ -131,8 +131,13 @@ void applyChanges(List<CalendarChange> changes, List<CalendarEvent> events) {
         final old = change.event!;
         final index = events.indexOf(old);
         if (index == -1) continue;
+        // same id and task, so the block still belongs to its task
         events[index] = CalendarEvent(
+          id: old.id,
+          taskId: old.taskId,
           title: old.title,
+          description: old.description,
+          location: old.location,
           start: change.start!,
           end: change.end!,
           fixed: old.fixed,

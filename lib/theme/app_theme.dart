@@ -220,3 +220,18 @@ ThemeData buildTheme() {
         const ProgressIndicatorThemeData(color: AppColors.ink),
   );
 }
+
+// For text fields with a maxLength: the "12 / 80" counter only shows up when
+// the text gets close to the limit, so the forms stay clean
+Widget? nearLimitCounter(
+  BuildContext context, {
+  required int currentLength,
+  required bool isFocused,
+  int? maxLength,
+}) {
+  if (maxLength == null || maxLength - currentLength > 20) return null;
+  return Text(
+    '$currentLength / $maxLength',
+    style: const TextStyle(fontSize: 12, color: AppColors.grey),
+  );
+}

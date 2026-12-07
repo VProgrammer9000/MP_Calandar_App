@@ -140,7 +140,8 @@ class _AddTaskFormState extends State<AddTaskForm> {
   // "1.5" or "1,5" -> 1h 30m
   Duration? _parseLength(String text) {
     final hours = double.tryParse(text.trim().replaceAll(',', '.'));
-    if (hours == null || hours <= 0) return null;
+    // from 5 minutes up to a full day, longer tasks can be split up
+    if (hours == null || hours * 60 < 5 || hours > 24) return null;
     return Duration(minutes: (hours * 60).round());
   }
 
@@ -180,6 +181,8 @@ class _AddTaskFormState extends State<AddTaskForm> {
             TextFormField(
               controller: _titleController,
               textCapitalization: TextCapitalization.sentences,
+              maxLength: 80,
+              buildCounter: nearLimitCounter,
               decoration: _inputDecoration(),
               validator: (value) => value == null || value.trim().isEmpty
                   ? 'Give it a title'
@@ -190,12 +193,16 @@ class _AddTaskFormState extends State<AddTaskForm> {
             TextFormField(
               controller: _descriptionController,
               maxLines: 2,
+              maxLength: 300,
+              buildCounter: nearLimitCounter,
               decoration: _inputDecoration(),
             ),
             const SizedBox(height: 16),
             _fieldLabel('location'),
             TextFormField(
               controller: _locationController,
+              maxLength: 80,
+              buildCounter: nearLimitCounter,
               decoration:
                   _inputDecoration(hintText: 'Room 310, Library, Online'),
             ),
@@ -269,7 +276,7 @@ class _AddTaskFormState extends State<AddTaskForm> {
                             return null;
                           }
                           return _parseLength(value) == null
-                              ? 'Hours, like 1.5'
+                              ? 'Hours, 0.1 to 24'
                               : null;
                         },
                       ),

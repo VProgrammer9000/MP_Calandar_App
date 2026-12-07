@@ -90,6 +90,26 @@ void main() {
     expect(find.text('start'), findsOneWidget);
   });
 
+  testWidgets('a task length outside 0.1 to 24 hours is not accepted',
+      (tester) async {
+    tester.view.physicalSize = const Size(375, 812);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const MaterialApp(home: AddTaskScreen()));
+    final length = find.byType(TextFormField).at(5);
+    await tester.dragUntilVisible(
+        length, find.byType(SingleChildScrollView), const Offset(0, -200));
+    await tester.enterText(length, '500');
+    await tester.dragUntilVisible(find.text('Add task'),
+        find.byType(SingleChildScrollView), const Offset(0, -200));
+    await tester.tap(find.text('Add task'));
+    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(find.text('Hours, 0.1 to 24'),
+        find.byType(SingleChildScrollView), const Offset(0, 200));
+    expect(find.text('Hours, 0.1 to 24'), findsOneWidget);
+  });
+
   testWidgets('the add page fits in landscape with the keyboard open',
       (tester) async {
     tester.view.physicalSize = const Size(844, 390);

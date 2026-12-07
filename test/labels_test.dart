@@ -107,4 +107,13 @@ void main() {
     expect(TaskDraft.fromJson({'title': 'Run', 'label': 'Gaming'}).label,
         isNull);
   });
+
+  test('lengths from the assistant that make no sense are left out', () {
+    expect(TaskDraft.fromJson({'title': 'A', 'split_minutes': 0.4}).splitInto,
+        isNull);
+    expect(TaskDraft.fromJson({'title': 'A', 'length_minutes': 99999}).length,
+        isNull);
+    expect(TaskDraft.fromJson({'title': 'A', 'length_minutes': 90}).length,
+        const Duration(minutes: 90));
+  });
 }

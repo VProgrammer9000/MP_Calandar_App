@@ -55,7 +55,10 @@ class _AddByPromptState extends State<AddByPrompt> {
 
   Future<void> _readPrompt() async {
     final prompt = _promptController.text.trim();
-    if (prompt.isEmpty) return;
+    if (prompt.isEmpty) {
+      setState(() => _errorMessage = 'Write what you want to add first');
+      return;
+    }
     FocusScope.of(context).unfocus();
 
     setState(() {
@@ -89,6 +92,9 @@ class _AddByPromptState extends State<AddByPrompt> {
     } on LlmException catch (e) {
       if (!mounted) return;
       setState(() => _errorMessage = e.message);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _errorMessage = 'Something went wrong, please try again.');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -137,6 +143,8 @@ class _AddByPromptState extends State<AddByPrompt> {
           controller: _promptController,
           minLines: 3,
           maxLines: 5,
+          maxLength: 500,
+          buildCounter: nearLimitCounter,
           textCapitalization: TextCapitalization.sentences,
         ),
         const SizedBox(height: 8),

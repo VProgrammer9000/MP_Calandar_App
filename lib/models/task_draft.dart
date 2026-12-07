@@ -82,8 +82,11 @@ class TaskDraft {
   }
 
   static Duration? _readMinutes(dynamic value) {
-    if (value is! num || value <= 0) return null;
-    return Duration(minutes: value.round());
+    if (value is! num || !value.isFinite) return null;
+    // under 5 minutes or over a week is not a real task length
+    final minutes = value.round();
+    if (minutes < 5 || minutes > 7 * 24 * 60) return null;
+    return Duration(minutes: minutes);
   }
 
   static String? _readLabel(dynamic value) {

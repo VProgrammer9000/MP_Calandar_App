@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../models/calendar_event.dart';
@@ -8,6 +10,9 @@ import 'animated_event_stack.dart';
 import 'press_scale.dart';
 
 const double hourHeight = 64;
+// a 15 minute event is drawn as big as a 30 minute one, else the title is
+// cut off
+const double minBlockHeight = hourHeight / 2;
 const double hourLabelWidth = 44;
 
 // Scrollable 24 hour column with the events of one day placed on it
@@ -61,7 +66,8 @@ class _DayTimelineState extends State<DayTimeline> {
                   hourLabelWidth + 4,
                   _minutesToY(event.start),
                   size.width - 12,
-                  _minutesToY(event.end),
+                  max(_minutesToY(event.end),
+                      _minutesToY(event.start) + minBlockHeight),
                 ),
                 builder: (event) => _EventBlock(
                   event: event,
@@ -122,7 +128,7 @@ class _EventBlock extends StatelessWidget {
           final finished = isFinished(event);
           return Container(
             margin: const EdgeInsets.symmetric(vertical: 2),
-            padding: EdgeInsets.fromLTRB(12, short ? 2 : 6, 8, short ? 0 : 6),
+            padding: EdgeInsets.fromLTRB(12, short ? 0 : 6, 8, short ? 0 : 6),
             // text that does not fit is cut off at the edge of the block
             clipBehavior: Clip.hardEdge,
             decoration: BoxDecoration(
@@ -143,6 +149,9 @@ class _EventBlock extends StatelessWidget {
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              // a short block has one line in the middle
+              mainAxisAlignment:
+                  short ? MainAxisAlignment.center : MainAxisAlignment.start,
               children: [
                 Flexible(
                   child: Row(
@@ -166,6 +175,13 @@ class _EventBlock extends StatelessWidget {
                           ),
                         ),
                       ),
+                      // no room for a second line, so the time goes here
+                      if (short)
+                        Text(
+                          '  ${formatTime(event.start)}-${formatTime(event.end)}',
+                          style: const TextStyle(
+                              fontSize: 12, color: AppColors.grey),
+                        ),
                     ],
                   ),
                 ),

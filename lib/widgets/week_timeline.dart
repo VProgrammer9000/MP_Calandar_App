@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../models/calendar_event.dart';
@@ -71,7 +73,9 @@ class _WeekTimelineState extends State<WeekTimeline> {
                           2,
                       _minutesToY(event.start),
                       columnWidth - 4,
-                      _minutesToY(event.end) - _minutesToY(event.start),
+                      // short events get room for one line of text
+                      max(_minutesToY(event.end) - _minutesToY(event.start),
+                          20),
                     ),
                     builder: (event) => _WeekEventBlock(
                       event: event,
@@ -113,6 +117,7 @@ class _WeekEventBlockState extends State<_WeekEventBlock> {
     final event = widget.event;
     // checked off on the task list
     final finished = isFinished(event);
+    final minutes = event.end.difference(event.start).inMinutes;
 
     final button = OutlinedButton(
       statesController: _states,
@@ -145,7 +150,12 @@ class _WeekEventBlockState extends State<_WeekEventBlock> {
               padding: const EdgeInsets.fromLTRB(2, 3, 1, 3),
               child: Text(
                 event.title,
-                maxLines: 3,
+                // short events only have room for one or two lines
+                maxLines: minutes <= 20
+                    ? 1
+                    : minutes <= 40
+                        ? 2
+                        : 3,
                 overflow: TextOverflow.ellipsis,
                 // small so words like "shopping" fit in the narrow columns
                 style: TextStyle(

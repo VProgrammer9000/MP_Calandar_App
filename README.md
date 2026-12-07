@@ -2,6 +2,15 @@
 
 Chrono - a calendar app with a scheduling assistant. Group project for Mobile Programming (CAU, Fall 2026).
 
+## Group members
+
+| GitHub | Name | Student ID |
+|---|---|---|
+| CasperHolmBach | Casper Holm Bach | 50261609 |
+| ViktorPTost | Viktor Pyndt Tost | 50261612 |
+| Nico170f | Nicolai Steen Hansen | 50261611 |
+| VProgrammer9000 | Vivek Viruthiyel | 50261676 |
+
 ## How to run
 
 The assistant uses the OpenRouter API with its free models, so you need a key from https://openrouter.ai/settings/keys

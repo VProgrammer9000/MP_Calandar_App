@@ -8,6 +8,7 @@ import '../data/sample_data.dart';
 import '../models/app_settings.dart';
 import '../models/calendar_event.dart';
 import '../models/task.dart';
+import '../models/task_label.dart';
 
 // Saves the tasks, events and settings as json files in the app documents
 // folder, so they are still there when the app is opened again.
@@ -54,6 +55,15 @@ Future<void> loadData() async {
         ..clear()
         ..addAll(events);
     }
+
+    final labelsFile = File('${folder.path}/labels.json');
+    if (await labelsFile.exists()) {
+      final list = jsonDecode(await labelsFile.readAsString()) as List;
+      final labels = list.map((item) => TaskLabel.fromJson(item)).toList();
+      myLabels
+        ..clear()
+        ..addAll(labels);
+    }
   } catch (e) {
     // a broken file should not stop the app from starting
     debugPrint('Could not load the saved data: $e');
@@ -85,7 +95,7 @@ Future<void> saveSettings(AppSettings settings) async {
   }
 }
 
-// Writes myTasks and myEvents to the files. Called after every change.
+// Writes myTasks, myEvents and myLabels to the files. Called after every change.
 Future<void> saveData() async {
   try {
     final folder = await _getFolder();
@@ -93,6 +103,8 @@ Future<void> saveData() async {
     final events = myEvents.map((event) => event.toJson()).toList();
     await File('${folder.path}/tasks.json').writeAsString(jsonEncode(tasks));
     await File('${folder.path}/events.json').writeAsString(jsonEncode(events));
+    final labels = myLabels.map((label) => label.toJson()).toList();
+    await File('${folder.path}/labels.json').writeAsString(jsonEncode(labels));
   } catch (e) {
     debugPrint('Could not save the data: $e');
   }

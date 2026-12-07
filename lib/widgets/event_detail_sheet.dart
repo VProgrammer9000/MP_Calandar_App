@@ -256,7 +256,11 @@ class _EventDetailSheetState extends State<EventDetailSheet> {
                   style: rowTextStyle,
                   items: [
                     const DropdownMenuItem(value: null, child: Text('No label')),
-                    for (final l in defaultLabels)
+                    // a label that was deleted on the labels page
+                    if (label != null &&
+                        !myLabels.any((l) => l.name == label))
+                      DropdownMenuItem(value: label, child: Text(label!)),
+                    for (final l in myLabels)
                       DropdownMenuItem(
                         value: l.name,
                         child: Row(

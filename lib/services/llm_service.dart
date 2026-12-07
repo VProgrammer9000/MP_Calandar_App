@@ -218,7 +218,7 @@ String _todayLine(DateTime now) {
 
 // The keys of one task and how to fill them in, used for text and photos
 String _taskRules() {
-  final labels = defaultLabels.map((label) => label.name).join(', ');
+  final labels = myLabels.map((label) => label.name).join(', ');
   return '''
 - "title": short name of the task, as a string
 - "description": optional details, as a string or null

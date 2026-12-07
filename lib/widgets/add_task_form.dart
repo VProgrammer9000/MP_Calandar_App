@@ -312,7 +312,7 @@ class _AddTaskFormState extends State<AddTaskForm> {
               spacing: 6,
               runSpacing: 6,
               children: [
-                for (final label in defaultLabels)
+                for (final label in myLabels)
                   ChoiceChip(
                     selected: _label == label.name,
                     showCheckmark: false,

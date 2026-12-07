@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../data/sample_data.dart';
 import '../models/app_settings.dart';
+import '../models/task_label.dart';
 import '../models/user_account.dart';
 import 'storage_service.dart';
 
@@ -162,5 +163,8 @@ void _resetData() {
   myEvents
     ..clear()
     ..addAll(sampleEvents());
+  myLabels
+    ..clear()
+    ..addAll(defaultLabels);
   mySettings.value = const AppSettings();
 }

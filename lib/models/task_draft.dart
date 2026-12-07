@@ -87,7 +87,7 @@ class TaskDraft {
   }
 
   static String? _readLabel(dynamic value) {
-    for (final label in defaultLabels) {
+    for (final label in myLabels) {
       if (label.name == value) return label.name;
     }
     return null;

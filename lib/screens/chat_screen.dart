@@ -70,6 +70,9 @@ Map<String, String> _assistantTurn(
   return {'role': 'assistant', 'content': '$reply\n\n$status\n$changes'};
 }
 
+// longest message the user can type, more is not needed to ask for a change
+const maxChatLength = 500;
+
 // Kept outside the screen, so the chat is still there after switching tabs.
 // It is gone when the app is closed.
 final List<_Message> _messages = [];
@@ -77,16 +80,46 @@ final List<_Message> _messages = [];
 // also used on log out, so the next account doesn't see this chat
 void clearChat() => _messages.clear();
 
+// the answer the chat is waiting for. Also kept outside the screen, so going
+// to another tab and back still shows that the assistant is busy
+Future<void>? _pendingAnswer;
+
 class _ChatScreenState extends State<ChatScreen> {
   final _messageController = TextEditingController();
-  bool _loading = false;
+  final _scrollController = ScrollController();
   // the messages from before the screen was opened don't pop in again
   late final _shownBefore = {..._messages};
+
+  bool get _loading => _pendingAnswer != null;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollToEnd();
+    // came back to the tab while the assistant was still busy
+    _pendingAnswer?.then((_) {
+      if (mounted) setState(() {});
+      _scrollToEnd();
+    });
+  }
 
   @override
   void dispose() {
     _messageController.dispose();
+    _scrollController.dispose();
     super.dispose();
+  }
+
+  // so the newest message is always on screen
+  void _scrollToEnd() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_scrollController.hasClients) return;
+      _scrollController.animateTo(
+        _scrollController.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
+    });
   }
 
   Future<void> _sendMessage() async {
@@ -100,10 +133,17 @@ class _ChatScreenState extends State<ChatScreen> {
     setState(() {
       _messages.add(_Message(message, isUser: true));
       _messageController.clear();
-      _loading = true;
+      _pendingAnswer = _getAnswer(message, history);
     });
+    _scrollToEnd();
+    await _pendingAnswer;
+    if (mounted) setState(() {});
+    _scrollToEnd();
+  }
 
-    // the answer is kept even if the user went to another tab while waiting
+  // the answer is kept even if the user went to another tab while waiting
+  Future<void> _getAnswer(
+      String message, List<Map<String, String>> history) async {
     try {
       final plan = await planChanges(message, myEvents,
           history: history, client: widget.client);
@@ -124,8 +164,10 @@ class _ChatScreenState extends State<ChatScreen> {
       }
     } on LlmException catch (e) {
       _messages.add(_Message(e.message));
+    } catch (e) {
+      _messages.add(_Message('Something went wrong, please try again.'));
     } finally {
-      if (mounted) setState(() => _loading = false);
+      _pendingAnswer = null;
     }
   }
 
@@ -197,6 +239,7 @@ class _ChatScreenState extends State<ChatScreen> {
           children: [
             Expanded(
               child: ListView(
+                controller: _scrollController,
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
                 children: [
                   const _ChatBubble(
@@ -344,7 +387,10 @@ class _Composer extends StatelessWidget {
                 textInputAction: TextInputAction.send,
                 onSubmitted: (_) => onSend?.call(),
                 minLines: 1,
-                maxLines: null,
+                // grows up to 4 lines, then it scrolls inside the field
+                maxLines: 4,
+                maxLength: maxChatLength,
+                buildCounter: nearLimitCounter,
                 decoration: const InputDecoration(
                   hintText: 'Type a message...',
                 ),
@@ -922,8 +968,9 @@ class _PreviewEvent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final height =
-        block.end.difference(block.start).inMinutes / 60 * _hourHeight;
+    // very short events still get a small block, never a negative one
+    final minutes = block.end.difference(block.start).inMinutes;
+    final height = max(minutes / 60 * _hourHeight, 16.0);
     final laneWidth = columnWidth / laneCount;
     final rect = Rect.fromLTWH(
       column * columnWidth + lane * laneWidth,
@@ -1153,7 +1200,9 @@ class _FurtherChanges extends StatelessWidget {
               child: TextField(
                 controller: controller,
                 minLines: 1,
-                maxLines: null,
+                maxLines: 4,
+                maxLength: maxChatLength,
+                buildCounter: nearLimitCounter,
                 decoration: const InputDecoration(
                   hintText: 'Describe a further change...',
                 ),

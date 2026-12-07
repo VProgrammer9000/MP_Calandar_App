@@ -12,6 +12,9 @@ class AppColors {
   static const background = Colors.white;
   static const red = Color(0xFFD32F2F);
   static const redLight = Color(0xFFFBEAEA);
+  // only for the review page, so added and moved events are easy to tell apart
+  static const green = Color(0xFF2E7D32);
+  static const yellow = Color(0xFFD9A400);
 }
 
 // small corners everywhere, so it does not look too round

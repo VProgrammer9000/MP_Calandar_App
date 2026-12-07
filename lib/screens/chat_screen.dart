@@ -600,8 +600,8 @@ class _Legend extends StatelessWidget {
       spacing: 14,
       runSpacing: 8,
       children: const [
-        _LegendItem(label: 'Added', color: AppColors.ink),
-        _LegendItem(label: 'Adjusted', color: AppColors.darkGrey),
+        _LegendItem(label: 'Added', color: AppColors.green),
+        _LegendItem(label: 'Adjusted', color: AppColors.yellow),
         _LegendItem(label: 'Deleted', color: AppColors.red),
       ],
     );
@@ -717,15 +717,16 @@ Map<_PreviewBlock, (int, int)> _lanes(List<_PreviewBlock> blocks) {
     final overlapsGroup = group.isNotEmpty &&
         isSameDay(group.first.start, block.start) &&
         laneEnds.any((end) => end.isAfter(block.start));
+    final end = _shownEnd(block);
     if (!overlapsGroup) closeGroup();
 
     // the first lane that is free when this block starts
     var lane = laneEnds.indexWhere((end) => !end.isAfter(block.start));
     if (lane == -1) {
       lane = laneEnds.length;
-      laneEnds.add(block.end);
+      laneEnds.add(end);
     } else {
-      laneEnds[lane] = block.end;
+      laneEnds[lane] = end;
     }
     group.add(block);
     result[block] = (lane, 0);
@@ -734,7 +735,17 @@ Map<_PreviewBlock, (int, int)> _lanes(List<_PreviewBlock> blocks) {
   return result;
 }
 
-const _hourHeight = 42.0;
+const _hourHeight = 56.0;
+// even a very short event gets room for one line of text
+const _minBlockHeight = 24.0;
+
+// where a block ends on screen. Short blocks are drawn taller than they are,
+// so the lanes use this end, else the next block would be drawn over them
+DateTime _shownEnd(_PreviewBlock block) {
+  final minEnd = block.start
+      .add(Duration(minutes: (_minBlockHeight / _hourHeight * 60).ceil()));
+  return block.end.isAfter(minEnd) ? block.end : minEnd;
+}
 
 // The preview plays the changes when it opens: moved events slide from their
 // old time to the new one, then the new events pop in one by one
@@ -945,9 +956,9 @@ class _PreviewEvent extends StatelessWidget {
   Color get _color {
     switch (block.type) {
       case _PreviewEventType.added:
-        return AppColors.ink;
+        return AppColors.green;
       case _PreviewEventType.adjusted:
-        return AppColors.darkGrey;
+        return AppColors.yellow;
       case _PreviewEventType.deleted:
         return AppColors.red;
       case _PreviewEventType.neutral:
@@ -963,6 +974,10 @@ class _PreviewEvent extends StatelessWidget {
     return ' (was ${formatShortDate(from)} ${formatTime(from)})';
   }
 
+  double _blockHeight() => max(
+      block.end.difference(block.start).inMinutes / 60 * _hourHeight,
+      _minBlockHeight);
+
   // hours after the first hour of the preview, e.g. 1.5 for half past
   double _hoursFromTop(DateTime time) =>
       time.hour - firstHour + time.minute / 60;
@@ -971,7 +986,7 @@ class _PreviewEvent extends StatelessWidget {
   Widget build(BuildContext context) {
     // very short events still get a small block, never a negative one
     final minutes = block.end.difference(block.start).inMinutes;
-    final height = max(minutes / 60 * _hourHeight, 16.0);
+    final height = max(minutes / 60 * _hourHeight, _minBlockHeight);
     final laneWidth = columnWidth / laneCount;
     final rect = Rect.fromLTWH(
       column * columnWidth + lane * laneWidth,
@@ -1048,7 +1063,9 @@ class _PreviewEvent extends StatelessWidget {
   Widget _box({double lift = 0}) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 2),
-      padding: const EdgeInsets.all(3),
+      padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
+      // text that does not fit is cut at the edge, not drawn over the next one
+      clipBehavior: Clip.hardEdge,
       decoration: BoxDecoration(
         // solid colors, so nothing shows through from behind
         color: block.type == _PreviewEventType.neutral
@@ -1076,6 +1093,8 @@ class _PreviewEvent extends StatelessWidget {
           fontSize: 9,
           fontWeight: FontWeight.w600,
         ),
+        // as many lines as fit in the block, a short one only gets one
+        maxLines: max(1, ((_blockHeight() - 8) / 12).floor()),
         overflow: TextOverflow.ellipsis,
       ),
     );
@@ -1109,14 +1128,14 @@ class _ChangesList extends StatelessWidget {
                 label: 'ADDED',
                 title: change.title,
                 details: _timeRange(change.start!, change.end!),
-                color: AppColors.ink,
+                color: AppColors.green,
               ),
             ChangeType.move => _ChangeCard(
                 label: 'ADJUSTED',
                 title: change.title,
                 details: '${_timeRange(change.event!.start, change.event!.end)}'
                     ' → ${_timeRange(change.start!, change.end!)}',
-                color: AppColors.ink,
+                color: AppColors.yellow,
               ),
             ChangeType.delete => _ChangeCard(
                 label: 'DELETED',

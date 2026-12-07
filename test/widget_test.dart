@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:chrono/main.dart';
 import 'package:chrono/screens/calendar_screen.dart';
+import 'package:chrono/screens/onboarding_screen.dart';
 import 'package:chrono/services/account_service.dart';
 import 'package:chrono/services/storage_service.dart';
 import 'package:chrono/widgets/day_timeline.dart';
@@ -50,7 +51,13 @@ void main() {
     await tester.pumpWidget(const ChronoApp());
     expect(find.text('Tell it what you need to do.'), findsOneWidget);
 
+    // three onboarding steps
     await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('It finds the time for you.'), findsOneWidget);
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Get started'));
     await tester.pumpAndSettle();
     expect(find.text('Welcome back'), findsOneWidget);
 
@@ -140,5 +147,16 @@ void main() {
     phoneSize(tester);
     await tester.pumpWidget(const ChronoApp(loggedIn: true));
     expect(find.byType(NavigationBar), findsOneWidget);
+  });
+
+  testWidgets('onboarding fits in landscape', (tester) async {
+    tester.view.physicalSize = const Size(844, 390);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const MaterialApp(home: OnboardingScreen()));
+    expect(tester.takeException(), isNull);
+    await tester.scrollUntilVisible(find.text('Skip'), 100);
+    expect(find.text('Skip'), findsOneWidget);
   });
 }
